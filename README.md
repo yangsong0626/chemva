@@ -74,6 +74,8 @@ node tools/build-pages.mjs            # 全部靶点
 node tools/build-pages.mjs JAK1 BTK   # 只重建这两个
 ```
 
+同时还会写出 `t/<GENE>.json`（这个靶点的全部系列）和 `t/index.json`（靶点索引）。工具里搜靶点时优先读这两个文件，一次几十 KB，秒开；只有预生成里没有的靶点才实时查 ChEMBL（BTK 这种有 1.7 万条活性记录的靶点，实时查要 20 秒左右）。点开某一篇文献时，那篇的数据仍然是实时取的。
+
 GitHub Action（`.github/workflows/build-pages.yml`）每周一自动重跑并提交变化，也可以在 Actions 页面手动触发。
 
 深链：`index.html#target-CHEMBL2835` 打开某个靶点，`index.html#doc-CHEMBL2385026` 直接载入某个系列。

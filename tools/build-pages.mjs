@@ -115,12 +115,13 @@ async function targetData(t){
     d.types[a.standard_type] = (d.types[a.standard_type] || 0) + 1;
   });
 
-  const series = [...docs.values()].filter(d => d.mols.size >= 5 && d.p.length)
-    .sort((a, b) => b.mols.size - a.mols.size).slice(0, 25);
+  const allSeries = [...docs.values()].filter(d => d.mols.size >= 5 && d.p.length)
+    .sort((a, b) => b.mols.size - a.mols.size);
+  const series = allSeries.slice(0, 25);          // shown on the HTML page
+  const titled = allSeries.slice(0, 200);         // titles fetched for the JSON index too
 
-  // titles for the series we show
-  for (let k = 0; k < series.length; k += 20){
-    const ids = series.slice(k, k + 20).map(d => d.id).join(',');
+  for (let k = 0; k < titled.length; k += 20){
+    const ids = titled.slice(k, k + 20).map(d => d.id).join(',');
     try {
       const js = await api('document.json', { document_chembl_id__in: ids, limit: 20,
         only: 'document_chembl_id,title,authors,journal,year,volume,first_page,doi,doc_type' });
@@ -159,7 +160,7 @@ async function targetData(t){
   const ps = [...best.values()];
   return {
     nActs: acts.length, total, capped: total > acts.length,
-    nMols: best.size, nDocs: docs.size, series,
+    nMols: best.size, nDocs: docs.size, series, allSeries: titled,
     pMin: Math.min(...ps), pMax: Math.max(...ps),
     types: Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 6),
     top: top.map(([id, p]) => ({ id, p, ...(smiles.get(id) || {}) })).filter(x => x.smi)
@@ -419,6 +420,18 @@ async function main(){
         console.log(`too little data (${d ? d.nMols : 0} mols), skipped`); skipped.push([g.gene, 'sparse']); continue;
       }
       await fs.writeFile(path.join(ROOT, 't', `${g.gene}.html`), targetPage(t, g, d));
+      await fs.writeFile(path.join(ROOT, 't', `${g.gene}.json`), JSON.stringify({
+        built: BUILT, gene: g.gene,
+        target: { id: t.id, pref: t.pref, organism: t.organism, accession: t.accession },
+        nMols: d.nMols, nDocs: d.nDocs, nActs: d.nActs, total: d.total, capped: d.capped,
+        series: d.allSeries.map(x => ({
+          id: x.id, n: x.mols.size,
+          pmin: +Math.min(...x.p).toFixed(2), pmax: +Math.max(...x.p).toFixed(2),
+          types: x.types, title: x.title || null, authors: x.authors || null,
+          journal: x.journal || null, year: x.year || null, volume: x.volume || null,
+          first_page: x.first_page || null, doi: x.doi || null, doc_type: x.doc_type || null
+        }))
+      }));
       built.push({ g, t, d });
       console.log(`${t.id}  ${d.nMols} mols, ${d.series.length} series${t.confirmed ? '' : '   [!] gene symbol not confirmed in ChEMBL synonyms — check ' + t.pref}`);
       if (!t.confirmed) unconfirmed.push(`${g.gene}=${t.id} (${t.pref})`);
@@ -430,6 +443,11 @@ async function main(){
   if (!built.length){ console.error('nothing built'); process.exit(1); }
 
   await fs.writeFile(path.join(ROOT, 'targets.html'), indexPage(built));
+  await fs.writeFile(path.join(ROOT, 't', 'index.json'), JSON.stringify({
+    built: BUILT,
+    targets: built.map(b => ({ gene: b.g.gene, zh: b.g.zh || null, id: b.t.id, pref: b.t.pref,
+                               organism: b.t.organism, nMols: b.d.nMols, nSeries: b.d.allSeries.length }))
+  }));
   const urls = [`${SITE}/`, `${SITE}/targets.html`, ...built.map(b => `${SITE}/t/${b.g.gene}.html`)];
   await fs.writeFile(path.join(ROOT, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`

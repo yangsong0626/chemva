@@ -2068,9 +2068,65 @@ function shortTarget(name, org){
   if (org && org !== 'Homo sapiens'){ const sp = {'Rattus norvegicus': 'rat', 'Mus musculus': 'mouse'}[org] || org.split(' ')[0]; n += ` (${sp})`; }
   return n;
 }
+/* The weekly build writes t/index.json + t/<GENE>.json with the series already
+   grouped, so a covered target opens in one small request instead of ~12 MB of
+   activity records. Falls back to the live API for anything not covered. */
+let preIdx;
+async function preIndex(){
+  if (preIdx !== undefined) return preIdx;
+  try {
+    const r = await fetch('t/index.json', {cache: 'no-cache'});
+    preIdx = r.ok ? await r.json() : null;
+  } catch(e){ preIdx = null; }
+  return preIdx;
+}
+function preMatch(idx, q){
+  if (!idx) return [];
+  const s = q.trim().toLowerCase();
+  return idx.targets.filter(t => t.gene.toLowerCase() === s || (t.zh || '').toLowerCase() === s
+    || t.gene.toLowerCase().startsWith(s) || (t.pref || '').toLowerCase().includes(s));
+}
+async function chUsePrebuilt(entry){
+  const r = await fetch(`t/${encodeURIComponent(entry.gene)}.json`, {cache: 'no-cache'});
+  if (!r.ok) throw new Error('prebuilt missing');
+  const j = await r.json();
+  CH.target = {target_chembl_id: j.target.id, pref_name: j.target.pref, organism: j.target.organism};
+  CH.acts = [];
+  CH.docs = j.series.map(x => ({
+    id: x.id, year: x.year, journal: x.journal, title: x.title, authors: x.authors,
+    volume: x.volume, first_page: x.first_page, doi: x.doi, doc_type: x.doc_type,
+    mols: {size: x.n}, p: [x.pmin, x.pmax], types: x.types
+  }));
+  CH.pre = j;
+  chRenderDocs(j.capped, j.total, j);
+  return j;
+}
+
 async function chSearch(){
   const q = $('chQ').value.trim(); if (!q || CH.busy) return;
   CH.busy = true; chMsg('<span class="loading"></span>搜索靶点…'); $('chList').innerHTML = '';
+  try {
+    const idx = await preIndex(), hits = preMatch(idx, q);
+    if (hits.length){
+      chMsg('');
+      $('chList').innerHTML = `<div class="chhead">预生成索引（${esc(idx.built)} 更新，秒开）</div>` + hits.slice(0, 8).map((t, k) =>
+        `<button class="chitem pre" data-k="${k}"><b>${esc(t.gene)}　${esc(t.pref)}</b><span>${esc(t.id)} · ${t.nMols.toLocaleString()} 个化合物 · ${t.nSeries} 个系列</span></button>`).join('')
+        + `<div class="chhead">或者实时查 ChEMBL</div><div id="chLive"><button class="chitem" id="chLiveGo"><b>搜索 ChEMBL 全部靶点</b><span>没有预生成的靶点走这条，慢一些</span></button></div>`;
+      $('chList').querySelectorAll('.chitem.pre').forEach(b2 => b2.onclick = async () => {
+        if (CH.busy) return; CH.busy = true;
+        chMsg('<span class="loading"></span>载入…'); $('chList').innerHTML = '';
+        try { await chUsePrebuilt(hits[+b2.dataset.k]); }
+        catch(e){ CH.busy = false; chMsg('预生成索引读不到，改走实时查询。', 'warn'); return chSearchLive(q); }
+        finally { CH.busy = false; }
+      });
+      $('chLiveGo').onclick = () => { CH.busy = false; chSearchLive(q); };
+      return;
+    }
+    return await chSearchLive(q, true);
+  } catch(e){ chNetErr(e); } finally { CH.busy = false; }
+}
+async function chSearchLive(q, inner){
+  if (!inner){ if (CH.busy) return; CH.busy = true; chMsg('<span class="loading"></span>搜索靶点…'); $('chList').innerHTML = ''; }
   try {
     const js = await chGet('target/search.json', {q, limit: 25, only: 'target_chembl_id,pref_name,organism,target_type'});
     CH.targets = (js.targets || []).filter(t => t.target_type && /SINGLE PROTEIN|PROTEIN COMPLEX|PROTEIN FAMILY|SELECTIVITY GROUP|PROTEIN-PROTEIN/.test(t.target_type));
@@ -2079,13 +2135,16 @@ async function chSearch(){
     $('chList').innerHTML = `<div class="chhead">选择靶点</div>` + CH.targets.slice(0, 12).map((t, k) => `
       <button class="chitem" data-k="${k}"><b>${esc(t.pref_name)}</b><span>${esc(t.target_chembl_id)} · ${esc(t.organism || '')} · ${esc((t.target_type || '').toLowerCase())}</span></button>`).join('');
     $('chList').querySelectorAll('.chitem').forEach(b => b.onclick = () => chPickTarget(CH.targets[+b.dataset.k]));
-  } catch(e){ chNetErr(e); } finally { CH.busy = false; }
+  } catch(e){ chNetErr(e); } finally { if (!inner) CH.busy = false; }
 }
 async function chPickTarget(t){
-  if (CH.busy) return; CH.busy = true; CH.target = t; CH.acts = [];
+  if (CH.busy) return; CH.busy = true; CH.target = t; CH.acts = []; CH.pre = null;
   $('chList').innerHTML = '';
   const MAX = 12000;
   try {
+    const idx = await preIndex();
+    const hit = idx && idx.targets.find(x => x.id === t.target_chembl_id);
+    if (hit){ try { await chUsePrebuilt(hit); return; } catch(e){ console.warn('prebuilt failed, going live', e); } }
     const only = 'molecule_chembl_id,document_chembl_id,document_year,document_journal,standard_type,pchembl_value';
     const q = {target_chembl_id: t.target_chembl_id, pchembl_value__isnull: 'false', limit: 1000, only};
     chMsg(`<span class="loading"></span>读取 ${esc(t.pref_name)} 的活性数据…`);
@@ -2097,22 +2156,31 @@ async function chPickTarget(t){
     let done = CH.acts.length;
     const upd = () => chMsg(`<span class="loading"></span>读取 ${esc(t.pref_name)} 的活性数据… ${done} / ${want}${total > MAX ? `（共 ${total} 条，只读前 ${MAX}）` : ''}`);
     upd();
-    const pages = new Array(offsets.length);
-    let cursor = 0;
-    const worker = async () => { while (cursor < offsets.length){ const k = cursor++; const js = await chGet('activity.json', {...q, offset: offsets[k]}); pages[k] = js.activities || []; done += pages[k].length; upd(); } };
-    await Promise.all([worker(), worker(), worker(), worker()]);
-    pages.forEach(p => CH.acts.push(...p));
-    if (!CH.acts.length){ chMsg('这个靶点在 ChEMBL 里没有可用的定量活性数据（pChEMBL）。', 'warn'); return; }
-    // group by document
     const by = new Map();
-    CH.acts.forEach(a => {
+    const group = acts => acts.forEach(a => {
       if (!a.document_chembl_id) return;
       let d = by.get(a.document_chembl_id);
       if (!d){ d = {id: a.document_chembl_id, year: a.document_year, journal: a.document_journal, mols: new Set(), p: [], types: {}}; by.set(a.document_chembl_id, d); }
       d.mols.add(a.molecule_chembl_id); const p = parseFloat(a.pchembl_value); if (!isNaN(p)) d.p.push(p);
       d.types[a.standard_type] = (d.types[a.standard_type] || 0) + 1;
     });
-    CH.docs = [...by.values()].filter(d => d.mols.size >= 5).sort((a, b) => b.mols.size - a.mols.size);
+    const regroup = () => { CH.docs = [...by.values()].filter(d => d.mols.size >= 5).sort((a, b) => b.mols.size - a.mols.size); };
+    group(CH.acts); regroup();
+    if (CH.docs.length) chRenderDocs(false, total, null, offsets.length > 0);   // something to look at right away
+    let cursor = 0, since = 0;
+    const worker = async () => {
+      while (cursor < offsets.length){
+        const k = cursor++;
+        const js = await chGet('activity.json', {...q, offset: offsets[k]});
+        const got = js.activities || [];
+        CH.acts.push(...got); group(got); done += got.length; since += got.length;
+        if (since >= 3000){ since = 0; regroup(); chRenderDocs(false, total, null, true); }
+        else upd();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    if (!CH.acts.length){ chMsg('这个靶点在 ChEMBL 里没有可用的定量活性数据（pChEMBL）。', 'warn'); return; }
+    regroup();
     const capped = total && total > CH.acts.length;
     // titles for the top documents
     const top = CH.docs.slice(0, 40);
@@ -2126,9 +2194,10 @@ async function chPickTarget(t){
     chRenderDocs(capped, total);
   } catch(e){ chNetErr(e); } finally { CH.busy = false; }
 }
-function chRenderDocs(capped, total){
+function chRenderDocs(capped, total, pre, partial){
   const t = CH.target;
-  chMsg(`${esc(t.pref_name)}：${CH.acts.length} 条活性记录${capped ? `（共 ${total} 条，只读了前 ${CH.acts.length} 条）` : ''}，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。点一篇载入。`);
+  if (pre) chMsg(`${esc(t.pref_name)}：${pre.nMols.toLocaleString()} 个化合物，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。点一篇载入 —— 这一篇的数据会实时从 ChEMBL 取。<span style="color:var(--muted)">（列表来自 ${esc(pre.built)} 的预生成索引）</span>`);
+  else chMsg(`${esc(t.pref_name)}：${CH.acts.length} 条活性记录${capped ? `（共 ${total} 条，只读了前 ${CH.acts.length} 条）` : ''}，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。${partial ? '<b>还在继续读，列表会补全</b>' : '点一篇载入。'}`);
   const sortSel = `<select id="chSort"><option value="n">按化合物数</option><option value="year">按年份（新→旧）</option><option value="p">按最高 pChEMBL</option></select>`;
   const kindSel = `<select id="chKind"><option value="all">论文 + 专利</option><option value="paper">只看论文</option><option value="patent">只看专利</option></select>`;
   const filt = `<input type="text" id="chFilter" placeholder="筛选：标题 / 作者 / 期刊" style="flex:1;min-width:120px">`;
@@ -2146,7 +2215,10 @@ function chRenderDocs(capped, total){
         <span>${esc([d.journal || (isPat ? '专利' : ''), d.year, d.volume && d.first_page ? `${d.volume}, ${d.first_page}` : ''].filter(Boolean).join(' · '))}</span>
         <span>${d.mols.size} 个化合物 · ${esc(types)} · pChEMBL ${pmin.toFixed(1)}–${pmax.toFixed(1)}</span></button>`;
     }).join('') || '<div class="hint">没有匹配的文献。</div>';
-    $('chDocs').querySelectorAll('.chitem').forEach(b => b.onclick = () => chLoadDoc(CH.docs.find(d => d.id === b.dataset.id)));
+    $('chDocs').querySelectorAll('.chitem').forEach(b => {
+      if (partial){ b.disabled = true; b.style.opacity = .55; b.title = '还在读取，稍等'; }
+      else b.onclick = () => chLoadDoc(CH.docs.find(d => d.id === b.dataset.id));
+    });
   };
   $('chSort').onchange = draw; $('chKind').onchange = draw; $('chFilter').oninput = draw; draw();
 }
@@ -2215,7 +2287,7 @@ async function chLoadDoc(d){
     $('input').value = text;
     $('title').value = (d.title ? d.title.replace(/\.$/, '') : d.id).slice(0, 80);
     chMsg(`已载入 ${esc(d.id)}：${nMol} 个化合物，${pot.length} 列活性${adme.length ? `、${adme.length} 列 ADME` : '（这篇没有 ADME 数据）'}。${d.doi ? `<a href="https://doi.org/${esc(d.doi)}" target="_blank">原文</a> · ` : ''}<a href="https://www.ebi.ac.uk/chembl/explore/document/${esc(d.id)}" target="_blank">ChEMBL 页面</a> · <a href="#" id="chBack">← 回到文献列表</a>`);
-    const back = $('chBack'); if (back) back.onclick = e => { e.preventDefault(); chRenderDocs(false, null); };
+    const back = $('chBack'); if (back) back.onclick = e => { e.preventDefault(); chRenderDocs(false, null, CH.pre); };
     $('chList').innerHTML = '';
     run();
   } catch(e){ chNetErr(e); } finally { CH.busy = false; }
