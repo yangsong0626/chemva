@@ -1,0 +1,6 @@
+# agent swarm runtime state
+.agents/.env
+.agents/active-tasks.json
+.agents/logs/
+.agents/.check.lock/
+.agents/.registry-*
