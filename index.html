@@ -2907,6 +2907,9 @@ function matInv(A){
   return M.map(r => r.slice(n));
 }
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+// x' M x and (M x) for a 0/1 row given only its non-zero indices
+function quad(M, ix){ let s = 0; for (const i of ix) for (const j of ix) s += M[i][j]; return s; }
+function mvIx(M, ix){ const n = M.length, out = new Array(n).fill(0); for (let r = 0; r < n; r++){ let s = 0; for (const j of ix) s += M[r][j]; out[r] = s; } return out; }
 const mv = (M, v) => M.map(r => dot(r, v));
 function xtx(X, lambda){
   const p = X[0].length, A = Array.from({length: p}, () => new Array(p).fill(0));
@@ -2943,11 +2946,14 @@ function fwFit(){
   const cols = [{pos: null, key: null, name: '基准'}];
   levels.forEach(p => p.groups.slice(1).forEach(g => cols.push({pos: p.label, key: g.key, name: g.name})));
   const p = cols.length;
-  const rowOf = keys => {               // keys: {R1: key, R2: key, ...}
-    const x = new Array(p).fill(0); x[0] = 1;
-    for (let j = 1; j < p; j++) if (keys[cols[j].pos] === cols[j].key) x[j] = 1;
-    return x;
+  const colIx = new Map();              // "pos\u0000key" -> column index
+  for (let j = 1; j < p; j++) colIx.set(cols[j].pos + '\u0000' + cols[j].key, j);
+  const idxOf = keys => {               // the (few) non-zero columns of a design row
+    const ix = [0];
+    for (const pos in keys){ const j = colIx.get(pos + '\u0000' + keys[pos]); if (j !== undefined) ix.push(j); }
+    return ix;
   };
+  const rowOf = keys => { const x = new Array(p).fill(0); idxOf(keys).forEach(j => x[j] = 1); return x; };
   const X = recs.map(r => rowOf(Object.fromEntries(R.rLabels.map(L => [L, (r.Rcell[L] || {}).key]))));
   const y = recs.map(r => ax.get(r));
   const singles = levels.reduce((s, q) => s + q.groups.filter(g => g.n === 1).length, 0);
@@ -2977,15 +2983,16 @@ function fwFit(){
   const madeKeys = new Set(recs.map(r => R.rLabels.map(L => (r.Rcell[L] || {}).key).join('|')));
   const usable = !thin && isFinite(q2) && q2 >= 0.3;
   return {ok: true, ax, recs, levels, cols, p, X, y, beta, Minv, sigma2, r2, q2, rmse,
-          n: recs.length, rowOf, madeKeys, labels: R.rLabels, coreZip: R.coreZipSmi,
+          n: recs.length, rowOf, idxOf, madeKeys, labels: R.rLabels, coreZip: R.coreZipSmi,
           thin, singles, allGroups, lambda, usable};
 }
 
 /* ---- enumerate untested combinations ---- */
 function fwCandidates(fw){
   const combos = [];
+  const CAP = 60000;
   const walk = (i, acc) => {
-    if (combos.length > 20000) return;
+    if (combos.length > CAP) return;
     if (i === fw.levels.length){ combos.push(acc.slice()); return; }
     fw.levels[i].groups.forEach(g => walk(i + 1, [...acc, g]));
   };
@@ -2995,17 +3002,29 @@ function fwCandidates(fw){
     const keys = {}; fw.levels.forEach((p, i) => keys[p.label] = c[i].key);
     const sig = fw.labels.map(L => keys[L]).join('|');
     if (fw.madeKeys.has(sig)) return;
-    const x = fw.rowOf(keys);
-    const pred = dot(x, fw.beta);
-    const se = Math.sqrt(Math.max(0, fw.sigma2 * dot(x, mv(fw.Minv, x))));
-    out.push({groups: c, keys, x, pred, se, sig});
+    const ix = fw.idxOf(keys);
+    const pred = ix.reduce((s, j) => s + fw.beta[j], 0);
+    const se = Math.sqrt(Math.max(0, fw.sigma2 * quad(fw.Minv, ix)));
+    out.push({groups: c, keys, ix, pred, se, sig});
   });
   return out;
 }
 
 /* ---- batch selection ---- */
-function pickBatch(fw, cands, mode, k){
-  if (!cands.length) return [];
+const POOL_MAX = 2500;
+function candidatePool(fw, cands, mode){
+  if (cands.length <= POOL_MAX) return cands;
+  const better = fw.ax.raw && fw.ax.dir === 'low' ? -1 : 1;
+  const byPred = cands.slice().sort((a, b) => b.pred * better - a.pred * better);
+  const keep = new Map();
+  if (mode !== 'explore') byPred.slice(0, Math.floor(POOL_MAX / 2)).forEach(c => keep.set(c.sig, c));
+  const stride = Math.max(1, Math.floor(cands.length / (POOL_MAX - keep.size)));
+  for (let i = 0; i < cands.length && keep.size < POOL_MAX; i += stride) keep.set(cands[i].sig, cands[i]);
+  return [...keep.values()];
+}
+function pickBatch(fw, cands0, mode, k){
+  if (!cands0.length) return [];
+  const cands = candidatePool(fw, cands0, mode);
   const better = fw.ax.raw && fw.ax.dir === 'low' ? -1 : 1;
   const preds = cands.map(c => c.pred * better);
   const mu = preds.reduce((s, v) => s + v, 0) / preds.length;
@@ -3016,8 +3035,7 @@ function pickBatch(fw, cands, mode, k){
     let best = -Infinity, bi = -1, bgain = 0;
     cands.forEach((c, i) => {
       if (used.has(i)) return;
-      const Mx = mv(Minv, c.x);
-      const gain = Math.log(1 + Math.max(0, dot(c.x, Mx)));
+      const gain = Math.log(1 + Math.max(0, quad(Minv, c.ix)));
       const z = (c.pred * better - mu) / sd;
       const score = mode === 'exploit' ? z + 1e-6 * gain
                   : mode === 'explore' ? gain
@@ -3029,7 +3047,7 @@ function pickBatch(fw, cands, mode, k){
     const c = cands[bi];
     chosen.push({...c, gain: bgain, rank: step + 1});
     // Sherman-Morrison: M <- M + x x'
-    const Mx = mv(Minv, c.x), denom = 1 + dot(c.x, Mx);
+    const Mx = mvIx(Minv, c.ix), denom = 1 + quad(Minv, c.ix);
     Minv = Minv.map((row, i) => row.map((v, j) => v - Mx[i] * Mx[j] / denom));
   }
   return chosen;
