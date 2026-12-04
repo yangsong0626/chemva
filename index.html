@@ -25,6 +25,9 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 22px
 .logo span{color:var(--accent)}
 .tag{color:var(--muted)}
 .badge{margin-left:auto;font-size:12px;color:#2f6b3f;background:#e9f6ec;border:1px solid #cfe9d6;padding:3px 9px;border-radius:99px}
+.lang-seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#f6f7f9}
+.lang-seg button{border:none;border-radius:0;padding:3px 10px;font-size:12px;font-weight:600;color:var(--muted);background:transparent}
+.lang-seg button.on{background:var(--accent);color:#fff}
 .wrap{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;padding:18px 22px;align-items:start}
 .wrap > *{min-width:0}
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding:12px} .badge{margin-left:0}}
@@ -152,63 +155,64 @@ footer{padding:4px 22px 24px;color:var(--muted);font-size:12px}
 <body>
 <header>
   <div class="logo">Chem<span>va</span></div>
-  <div class="tag">粘贴 SMILES + 数据，一键出 SAR 表、演变路线、对比图，直接进 PPT</div>
-  <div class="badge">🔒 全部在浏览器本地计算，结构不上传</div>
+  <div class="tag" id="hdrTag">粘贴 SMILES + 数据，一键出 SAR 表、演变路线、对比图，直接进 PPT</div>
+  <div class="badge" id="hdrBadge">🔒 全部在浏览器本地计算，结构不上传</div>
+  <div class="lang-seg" id="langSeg" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="zh">中文</button></div>
 </header>
 
 <div class="wrap">
   <aside>
     <div class="card" id="chCard">
-      <h2><b>★</b>从 ChEMBL 载入</h2>
+      <h2 id="chH2"><b>★</b>从 ChEMBL 载入</h2>
       <div class="row" style="margin-top:0"><input type="text" id="chQ" placeholder="靶点：JAK1、BTK、KRAS…" style="flex:1"><button class="primary" id="chGo">搜索</button></div>
-      <div class="hint">选靶点 → 选一篇文献（一篇基本就是一个药化系列）→ 活性和 ADME 自动载入下面所有视图。只把靶点名发给 ChEMBL，你粘贴的数据不会上传。也可以从<a href="targets.html">靶点索引</a>直接进来。</div>
+      <div class="hint" id="chHint">选靶点 → 选一篇文献（一篇基本就是一个药化系列）→ 活性和 ADME 自动载入下面所有视图。只把靶点名发给 ChEMBL，你粘贴的数据不会上传。也可以从<a href="targets.html">靶点索引</a>直接进来。</div>
       <div id="chMsg"></div>
       <div id="chList" class="chlist"></div>
     </div>
 
     <div class="card">
-      <h2><b>1</b>粘贴数据</h2>
+      <h2 id="pasteH2"><b>1</b>粘贴数据</h2>
       <textarea id="input" spellcheck="false" placeholder="从 Excel 直接复制粘贴（带表头）&#10;ID	SMILES	IC50 (nM)	...&#10;cmpd-1	COc1cc2ncnc(...)...	12"></textarea>
       <div class="row">
         <button class="primary" id="btnRun">生成 SAR 表</button>
         <button id="btnExample">示例 1：JAK 活性</button>
         <button id="btnExample2">示例 2：ADME</button>
-        <label class="file btn">打开 CSV<input type="file" id="fileIn" accept=".csv,.tsv,.txt,.smi"></label>
+        <label class="file btn"><span id="fileLbl">打开 CSV</span><input type="file" id="fileIn" accept=".csv,.tsv,.txt,.smi"></label>
       </div>
-      <div class="hint">支持 Tab / 逗号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 &gt; &lt; ~ 等符号。</div>
+      <div class="hint" id="pasteHint">支持 Tab / 逗号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 &gt; &lt; ~ 等符号。</div>
       <div id="parseMsg"></div>
     </div>
 
     <div class="card" id="colsCard" hidden>
-      <h2><b>2</b>列设置</h2>
+      <h2 id="colsH2"><b>2</b>列设置</h2>
       <div id="cols"></div>
-      <div class="hint">“越低越好”用于 IC50/Ki/DC50 等，按对数着色；“越高越好”用于抑制率、Dmax 等。</div>
+      <div class="hint" id="colsHint">“越低越好”用于 IC50/Ki/DC50 等，按对数着色；“越高越好”用于抑制率、Dmax 等。</div>
     </div>
 
     <div class="card" id="optsCard" hidden>
-      <h2><b>3</b>表格样式</h2>
-      <div class="opt"><span>表格类型</span>
+      <h2 id="optsH2"><b>3</b>表格样式</h2>
+      <div class="opt"><span id="lblTableType">表格类型</span>
         <div class="seg" id="modeSeg">
           <button data-v="rgroup" class="on">R 基团表</button>
           <button data-v="structure">完整结构</button>
         </div>
       </div>
-      <div class="opt"><span>母核</span>
+      <div class="opt"><span id="lblCore">母核</span>
         <select id="coreMode"><option value="auto">自动 (MCS)</option><option value="custom">自己指定</option></select>
       </div>
       <div class="opt" id="customCoreRow" hidden><span></span>
         <input type="text" id="customCore" placeholder="母核 SMILES / SMARTS" style="flex:1">
       </div>
-      <div class="opt"><span>小基团</span>
-        <label><input type="checkbox" id="optText" checked> 用文字（Me、OMe、CF₃…）</label>
+      <div class="opt"><span id="lblSmall">小基团</span>
+        <label><input type="checkbox" id="optText" checked> <span id="lblSmallText">用文字（Me、OMe、CF₃…）</span></label>
       </div>
-      <div class="opt"><span>变化高亮</span>
-        <label><input type="checkbox" id="optRef"> 以第 1 行为参照，标出变化的 R 基</label>
+      <div class="opt"><span id="lblRef">变化高亮</span>
+        <label><input type="checkbox" id="optRef"> <span id="lblRefText">以第 1 行为参照，标出变化的 R 基</span></label>
       </div>
-      <div class="opt" style="align-items:flex-start"><span>计算性质</span>
+      <div class="opt" style="align-items:flex-start"><span id="lblProps">计算性质</span>
         <div class="chips" id="propChips"></div>
       </div>
-      <div class="opt"><span>PPT 每页行数</span>
+      <div class="opt"><span id="lblRowsSlide">PPT 每页行数</span>
         <select id="rowsPerSlide"><option value="0">自动</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select>
       </div>
     </div>
@@ -230,7 +234,7 @@ footer{padding:4px 22px 24px;color:var(--muted);font-size:12px}
     </div>
   </main>
 </div>
-<footer>Chemva MVP · 渲染与 R 基团分解基于 RDKit.js · <a href="targets.html">靶点索引</a> · 问题和建议：<a href="https://github.com/yangsong0626/chemva/issues">github.com/yangsong0626/chemva</a></footer>
+<footer id="footerBar">Chemva MVP · 渲染与 R 基团分解基于 RDKit.js · <a href="targets.html">靶点索引</a> · 问题和建议：<a href="https://github.com/yangsong0626/chemva/issues">github.com/yangsong0626/chemva</a></footer>
 <div class="toast" id="toast"></div>
 
 <script src="vendor/RDKit_minimal.js"></script>
@@ -239,6 +243,156 @@ footer{padding:4px 22px 24px;color:var(--muted);font-size:12px}
 "use strict";
 let RD = null;
 const $ = id => document.getElementById(id);
+
+/* ---------------- i18n (EN / ZH) ---------------- */
+function detectLang(){
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'en' || q === 'zh') return q;
+    const saved = localStorage.getItem('chemva_lang');
+    if (saved === 'en' || saved === 'zh') return saved;
+  } catch(e){}
+  return /^zh\b/i.test(navigator.language || '') ? 'zh' : 'en';
+}
+let LANG = detectLang();
+function t18(zh, en){ return LANG === 'en' ? en : zh; }
+const VIEW_TITLES = {
+  table: ['SAR 表', 'SAR Table'],
+  route: ['先导化合物演变路线', 'Lead Evolution Route'],
+  scatter: ['活性 vs 性质', 'Activity vs. Property'],
+  cards: ['重点化合物', 'Key Compounds'],
+  compare: ['系列对比', 'Series Comparison'],
+  insight: ['自动解读', 'Auto-Insights'],
+  nextbatch: ['下一批建议', 'Next-Batch Suggestions'],
+};
+function isDefaultViewTitle(v){
+  return Object.values(VIEW_TITLES).some(([z, e]) => v === z || v === e);
+}
+function defaultTitleFor(view){
+  const pair = VIEW_TITLES[view] || VIEW_TITLES.table;
+  return LANG === 'en' ? pair[1] : pair[0];
+}
+function exampleTitle(which){
+  return which === 2
+    ? t18('氨基嘧啶-哌啶酰胺：ADME 对比（Biogen 公开数据）', 'Aminopyrimidine-Piperidine Amides: ADME Comparison (Biogen Open Data)')
+    : t18('JAK1 选择性：咪唑并吡咯并吡啶系列（公开数据）', 'JAK1 Selectivity: Imidazopyrrolopyridine Series (Public Data)');
+}
+function exampleSource(which){
+  return which === 2
+    ? t18(
+        '数据来源：Biogen 公开 ADME 数据集（Fang et al., J Chem Inf Model 2023, 63, 3263；GitHub: molecularinformatics/Computational-ADME，MIT 许可）。原始数据为 log 值，此处换算为线性值。CLint 为按体重换算的微粒体清除（mL/min/kg）。',
+        'Source: Biogen open ADME dataset (Fang et al., J. Chem. Inf. Model. 2023, 63, 3263; GitHub: molecularinformatics/Computational-ADME, MIT). Log values converted to linear scale; CLint in mL/min/kg.'
+      )
+    : t18(
+        '数据来源：ChEMBL 公开数据（JAK1 Ki = CHEMBL2835，JAK2 Ki = CHEMBL2971，取自 MoleculeACE 整理版，MIT 许可）。系列出处：Genentech，Zak et al., J Med Chem 2012, 55, 6176；2013, 56, 4764。选择性倍数 = JAK2 Ki / JAK1 Ki。',
+        'Source: ChEMBL public data (JAK1 Ki = CHEMBL2835, JAK2 Ki = CHEMBL2971 via MoleculeACE, MIT). Series: Genentech, Zak et al., J. Med. Chem. 2012, 55, 6176; 2013, 56, 4764. Selectivity = JAK2 Ki / JAK1 Ki.'
+      );
+}
+function isExampleTitle(v, which){
+  const pair = which === 2
+    ? ['氨基嘧啶-哌啶酰胺：ADME 对比（Biogen 公开数据）', 'Aminopyrimidine-Piperidine Amides: ADME Comparison (Biogen Open Data)']
+    : ['JAK1 选择性：咪唑并吡咯并吡啶系列（公开数据）', 'JAK1 Selectivity: Imidazopyrrolopyridine Series (Public Data)'];
+  return v === pair[0] || v === pair[1];
+}
+function applyStaticLang(){
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  document.title = t18('Chemva · 化学家的 SAR 出图工具', 'Chemva · Canva for Medicinal Chemists');
+  $('langSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  $('hdrTag').textContent = t18('粘贴 SMILES + 数据，一键出 SAR 表、演变路线、对比图，直接进 PPT', 'Paste SMILES + data → instant SAR tables, lead routes, plots & editable PowerPoint');
+  $('hdrBadge').textContent = t18('🔒 全部在浏览器本地计算，结构不上传', '🔒 100% local in-browser (RDKit WASM) · No upload');
+  $('chH2').innerHTML = `<b>★</b>${t18('从 ChEMBL 载入', 'Load from ChEMBL')}`;
+  $('chQ').placeholder = t18('靶点：JAK1、BTK、KRAS…', 'Target: JAK1, BTK, KRAS…');
+  $('chGo').textContent = t18('搜索', 'Search');
+  $('chHint').innerHTML = t18(
+    '选靶点 → 选一篇文献（一篇基本就是一个药化系列）→ 活性和 ADME 自动载入下面所有视图。只把靶点名发给 ChEMBL，你粘贴的数据不会上传。也可以从<a href="targets.html">靶点索引</a>直接进来。',
+    'Pick a target → choose a paper (one SAR series) → potency & ADME auto-load into all views. Only the target query is sent to ChEMBL; pasted data never leaves your browser. Or browse the <a href="targets.html">Target Index</a>.'
+  );
+  $('pasteH2').innerHTML = `<b>1</b>${t18('粘贴数据', 'Paste Data')}`;
+  $('input').placeholder = t18(
+    '从 Excel 直接复制粘贴（带表头）\nID\tSMILES\tIC50 (nM)\t...\ncmpd-1\tCOc1cc2ncnc(...)...\t12',
+    'Copy & paste directly from Excel (with header row)\nID\tSMILES\tIC50 (nM)\t...\ncmpd-1\tCOc1cc2ncnc(...)...\t12'
+  );
+  $('btnRun').textContent = t18('生成 SAR 表', 'Generate SAR Table');
+  $('btnExample').textContent = t18('示例 1：JAK 活性', 'Example 1: JAK Ki');
+  $('btnExample2').textContent = t18('示例 2：ADME', 'Example 2: ADME');
+  $('fileLbl').textContent = t18('打开 CSV', 'Open CSV');
+  $('pasteHint').textContent = t18(
+    '支持 Tab / 逗号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 > < ~ 等符号。',
+    'Tab or comma separated with a header row. SMILES, ID, and numeric columns are auto-detected; qualifiers like >, <, ~ are supported.'
+  );
+  $('colsH2').innerHTML = `<b>2</b>${t18('列设置', 'Column Settings')}`;
+  $('colsHint').textContent = t18(
+    '“越低越好”用于 IC50/Ki/DC50 等，按对数着色；“越高越好”用于抑制率、Dmax 等。',
+    '"Lower is better" is for IC50/Ki/DC50/CLint (log-scaled color); "Higher is better" is for % inhibition, solubility, selectivity, etc.'
+  );
+  $('optsH2').innerHTML = `<b>3</b>${t18('表格样式', 'Table Options')}`;
+  $('lblTableType').textContent = t18('表格类型', 'Table Type');
+  const mBtns = $('modeSeg').querySelectorAll('button');
+  if (mBtns[0]) mBtns[0].textContent = t18('R 基团表', 'R-Group Table');
+  if (mBtns[1]) mBtns[1].textContent = t18('完整结构', 'Full Structures');
+  $('lblCore').textContent = t18('母核', 'Core');
+  const cOpts = $('coreMode').options;
+  if (cOpts[0]) cOpts[0].textContent = t18('自动 (MCS)', 'Auto (MCS)');
+  if (cOpts[1]) cOpts[1].textContent = t18('自己指定', 'Custom');
+  $('customCore').placeholder = t18('母核 SMILES / SMARTS', 'Core SMILES / SMARTS');
+  $('lblSmall').textContent = t18('小基团', 'Small Groups');
+  $('lblSmallText').textContent = t18('用文字（Me、OMe、CF₃…）', 'Show as text (Me, OMe, CF₃…)');
+  $('lblRef').textContent = t18('变化高亮', 'Highlight Diffs');
+  $('lblRefText').textContent = t18('以第 1 行为参照，标出变化的 R 基', 'Mark R-groups changed vs. row 1');
+  $('lblProps').textContent = t18('计算性质', 'Properties');
+  $('lblRowsSlide').textContent = t18('PPT 每页行数', 'Rows / PPT Slide');
+  if ($('rowsPerSlide').options[0]) $('rowsPerSlide').options[0].textContent = t18('自动', 'Auto');
+  const tabLabels = {
+    table: t18('SAR 表', 'SAR Table'),
+    route: t18('演变路线', 'Lead Route'),
+    scatter: t18('散点图', 'Scatter'),
+    cards: t18('化合物卡片', 'Cards'),
+    compare: t18('系列对比', 'Compare'),
+    insight: t18('自动解读', 'Insights'),
+    nextbatch: t18('下一批建议', 'Next Batch'),
+  };
+  $('viewTabs').querySelectorAll('button').forEach(b => { if (tabLabels[b.dataset.v]) b.textContent = tabLabels[b.dataset.v]; });
+  $('title').setAttribute('aria-label', t18('表格标题', 'Figure Title'));
+  $('btnPptx').textContent = t18('导出 PPT', 'Export PPT');
+  $('btnPng').textContent = t18('导出 PNG', 'Export PNG');
+  $('btnCsv').textContent = t18('导出 CSV', 'Export CSV');
+  $('btnCopy').textContent = t18('复制表格文本', 'Copy TSV');
+  $('footerBar').innerHTML = t18(
+    'Chemva MVP · 渲染与 R 基团分解基于 RDKit.js · <a href="targets.html">靶点索引</a> · 问题和建议：<a href="https://github.com/yangsong0626/chemva/issues">github.com/yangsong0626/chemva</a>',
+    'Chemva · Client-side rendering & R-group decomposition via RDKit.js · <a href="targets.html">Target Index</a> · Issues & feedback: <a href="https://github.com/yangsong0626/chemva/issues">github.com/yangsong0626/chemva</a>'
+  );
+  const st = $('status');
+  if (st && !S.result){
+    st.innerHTML = RD
+      ? t18('在左边粘贴数据，或点 <b>示例 1 / 示例 2</b> 看看效果。', 'Paste data on the left, or click <b>Example 1 / Example 2</b> to try it.')
+      : `<span class="loading"></span>${t18('正在加载化学引擎（约 7 MB，首次稍慢）…', 'Loading chemistry engine (~7 MB, first load takes a few seconds)…')}`;
+  }
+}
+function setLang(next){
+  if (next !== 'en' && next !== 'zh') return;
+  LANG = next;
+  try { localStorage.setItem('chemva_lang', LANG); } catch(e){}
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('lang', LANG);
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch(e){}
+  // Translate default or example titles if user hasn't customized them
+  const curTitle = $('title').value;
+  if (isDefaultViewTitle(curTitle)) $('title').value = defaultTitleFor(S.view || 'table');
+  else if (isExampleTitle(curTitle, 1)) $('title').value = exampleTitle(1);
+  else if (isExampleTitle(curTitle, 2)) $('title').value = exampleTitle(2);
+  // Refresh example source note
+  if (S.exTag === 1) S.sourceNote = exampleSource(1);
+  else if (S.exTag === 2) S.sourceNote = exampleSource(2);
+  // Reset cached fragment name map so EN/ZH names regenerate
+  if (typeof nameMap !== 'undefined') nameMap = null;
+  applyStaticLang();
+  if (S.cols && S.cols.length) renderCols();
+  if (S.result) compute();
+  if (typeof CH !== 'undefined' && CH.docs && CH.docs.length && CH.target && $('chDocs')) chRenderDocs(false, null, CH.pre);
+}
+$('langSeg').querySelectorAll('button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
 
 /* ---------------- example data (public ChEMBL data) ---------------- */
 const EXAMPLE = `ID	SMILES	JAK1 Ki (nM)	JAK2 Ki (nM)	JAK2/JAK1 selectivity (fold)
@@ -301,15 +455,17 @@ const PROPS = [
 const propOn = {MW:true, cLogP:true, TPSA:false, HBD:false, HBA:false, RotB:false, HA:false};
 
 /* ---------------- boot ---------------- */
+applyStaticLang();
+if (isDefaultViewTitle($('title').value)) $('title').value = defaultTitleFor('table');
 initRDKitModule({locateFile: f => 'vendor/' + f}).then(mod => {
   RD = mod;
   try { RD.prefer_coordgen(true); } catch(e){}
   SMALL_GROUPS.forEach(([s,l]) => { const m = RD.get_mol(s); if (m) { smallMap[m.get_smiles()] = l; m.delete(); } });
-  $('status').innerHTML = '在左边粘贴数据，或点 <b>示例 1 / 示例 2</b> 看看效果。';
+  if ($('status')) $('status').innerHTML = t18('在左边粘贴数据，或点 <b>示例 1 / 示例 2</b> 看看效果。', 'Paste data on the left, or click <b>Example 1 / Example 2</b> to try it.');
   buildPropChips();
   try { chFromHash(); } catch(e){ console.warn(e); }
 }).catch(err => {
-  $('status').innerHTML = '化学引擎加载失败：' + esc(String(err)) + '<br>请刷新页面重试。';
+  if ($('status')) $('status').innerHTML = t18('化学引擎加载失败：', 'Failed to load chemistry engine: ') + esc(String(err)) + '<br>' + t18('请刷新页面重试。', 'Please refresh the page to retry.');
 });
 
 function buildPropChips(){
@@ -385,8 +541,8 @@ function guessDir(h){
 }
 
 /* ---------------- UI wiring ---------------- */
-$('btnExample').onclick = () => { $('input').value = EXAMPLE; $('title').value = EXAMPLE_TITLE; run(); };
-$('btnExample2').onclick = () => { $('input').value = EXAMPLE2; $('title').value = EXAMPLE2_TITLE; run(); };
+$('btnExample').onclick = () => { $('input').value = EXAMPLE; $('title').value = exampleTitle(1); run(); };
+$('btnExample2').onclick = () => { $('input').value = EXAMPLE2; $('title').value = exampleTitle(2); run(); };
 $('btnRun').onclick = run;
 $('fileIn').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -403,19 +559,20 @@ $('optRef').onchange = rerender;
 $('rowsPerSlide').onchange = () => {};
 
 function run(){
-  if (!RD) return toast('化学引擎还在加载，请稍候');
+  if (!RD) return toast(t18('化学引擎还在加载，请稍候', 'Chemistry engine is still loading, please wait…'));
   const res = parseInput($('input').value);
   $('parseMsg').innerHTML = '';
-  if (res === 'empty') return msg('parseMsg', 'warn', '没有读到数据。');
-  if (res === 'nosmiles') return msg('parseMsg', 'warn', '没找到 SMILES 列。请确认有一列是 SMILES。');
+  if (res === 'empty') return msg('parseMsg', 'warn', t18('没有读到数据。', 'No data found.'));
+  if (res === 'nosmiles') return msg('parseMsg', 'warn', t18('没找到 SMILES 列。请确认有一列是 SMILES。', 'No SMILES column detected. Make sure one column contains valid SMILES.'));
   S.sort = {key:null, dir:1};
   if (S.cards) S.cards.init = false;
   if (S.cmp) S.cmp.init = false;
   S.route = {ids: [], labels: {}, notes: {}};
   const isEx = $('input').value.trim() === EXAMPLE.trim(), isEx2 = $('input').value.trim() === EXAMPLE2.trim();
-  if (!isEx && $('title').value === EXAMPLE_TITLE) $('title').value = 'SAR 表';
-  if (!isEx2 && $('title').value === EXAMPLE2_TITLE) $('title').value = 'SAR 表';
-  S.sourceNote = isEx ? EXAMPLE_SOURCE : isEx2 ? EXAMPLE2_SOURCE : (S.pendingSource && S.pendingSource.text === $('input').value ? S.pendingSource.note : '');
+  S.exTag = isEx ? 1 : isEx2 ? 2 : 0;
+  if (!isEx && isExampleTitle($('title').value, 1)) $('title').value = defaultTitleFor(S.view || 'table');
+  if (!isEx2 && isExampleTitle($('title').value, 2)) $('title').value = defaultTitleFor(S.view || 'table');
+  S.sourceNote = isEx ? exampleSource(1) : isEx2 ? exampleSource(2) : (S.pendingSource && S.pendingSource.text === $('input').value ? S.pendingSource.note : '');
   renderCols();
   $('colsCard').hidden = false; $('optsCard').hidden = false;
   compute();
@@ -425,10 +582,10 @@ function renderCols(){
     <div class="colrole">
       <div class="nm" title="${esc(c.name)}">${esc(c.name)}</div>
       <select data-i="${c.idx}" data-f="role">
-        ${[['smiles','SMILES'],['id','ID'],['data','数据'],['ignore','忽略']].map(([v,l]) => `<option value="${v}" ${c.role===v?'selected':''}>${l}</option>`).join('')}
+        ${[['smiles','SMILES'],['id','ID'],['data',t18('数据','Data')],['ignore',t18('忽略','Ignore')]].map(([v,l]) => `<option value="${v}" ${c.role===v?'selected':''}>${l}</option>`).join('')}
       </select>
       <select data-i="${c.idx}" data-f="dir" ${c.role!=='data'?'disabled':''}>
-        ${[['low','越低越好'],['high','越高越好'],['none','不着色']].map(([v,l]) => `<option value="${v}" ${c.dir===v?'selected':''}>${l}</option>`).join('')}
+        ${[['low',t18('越低越好','Lower better')],['high',t18('越高越好','Higher better')],['none',t18('不着色','No color')]].map(([v,l]) => `<option value="${v}" ${c.dir===v?'selected':''}>${l}</option>`).join('')}
       </select>
     </div>`).join('');
   $('cols').querySelectorAll('select').forEach(sel => sel.onchange = () => {
@@ -454,10 +611,10 @@ function isH(smi){ return /^\[H\]\[\*:\d+\]$|^\[\*:\d+\]\[H\]$/.test(smi); }
 function compute(){
   if (!RD || !S.rows.length) return;
   const smiCol = S.cols.find(c => c.role === 'smiles');
-  if (!smiCol) { return out(`<div class="empty">请在“列设置”里选一列作为 SMILES。</div>`); }
-  out(`<div class="empty"><span class="loading"></span>正在找母核、拆 R 基团…</div>`);
+  if (!smiCol) { return out(`<div class="empty">${t18('请在“列设置”里选一列作为 SMILES。', 'Select a SMILES column in Column Settings.')}</div>`); }
+  out(`<div class="empty"><span class="loading"></span>${t18('正在找母核、拆 R 基团…', 'Finding MCS core and decomposing R-groups…')}</div>`);
   setTimeout(() => {
-    try { doCompute(smiCol); } catch(e){ console.error(e); out(`<div class="empty">计算出错：${esc(String(e))}</div>`); }
+    try { doCompute(smiCol); } catch(e){ console.error(e); out(`<div class="empty">${t18('计算出错：', 'Computation error: ')}${esc(String(e))}</div>`); }
   }, 30);
 }
 
@@ -474,15 +631,18 @@ function doCompute(smiCol){
   const valid = recs.filter(r => r.mol);
   const bad = recs.filter(r => !r.mol);
   const notes = [];
-  if (bad.length) notes.push(['warn', `${bad.length} 行 SMILES 解析失败（${bad.slice(0,5).map(b => esc(b.id)).join('、')}${bad.length>5?'…':''}），已跳过。`]);
+  if (bad.length) notes.push(['warn', t18(
+    `${bad.length} 行 SMILES 解析失败（${bad.slice(0,5).map(b => esc(b.id)).join('、')}${bad.length>5?'…':''}），已跳过。`,
+    `Skipped ${bad.length} row(s) with invalid SMILES (${bad.slice(0,5).map(b => esc(b.id)).join(', ')}${bad.length>5?'…':''}).`
+  )]);
 
   // ---- core
   let coreQ = null, coreSmarts = '', coreInfo = '';
   if ($('coreMode').value === 'custom' && $('customCore').value.trim()){
     coreSmarts = $('customCore').value.trim();
     coreQ = RD.get_qmol(coreSmarts) || RD.get_mol(coreSmarts);
-    if (!coreQ) notes.push(['warn', '指定的母核无法解析，改用自动识别。']);
-    else coreInfo = '使用你指定的母核';
+    if (!coreQ) notes.push(['warn', t18('指定的母核无法解析，改用自动识别。', 'Custom core could not be parsed; falling back to auto-MCS.')]);
+    else coreInfo = t18('使用你指定的母核', 'Custom core');
   }
   if (!coreQ && valid.length >= 2){
     const ml = new RD.MolList(); valid.forEach(r => ml.append(r.mol));
@@ -494,7 +654,10 @@ function doCompute(smiCol){
         // trim acyclic side-chain atoms so that e.g. OMe stays an R group, not part of the core
         const pruned = pruneCore(coreQ, valid);
         if (pruned){ const q2 = RD.get_qmol(pruned.smarts); if (q2){ coreQ.delete(); coreQ = q2; coreSmarts = pruned.smarts; } }
-        coreInfo = `自动识别（MCS，环系 + 连接基，${pruned ? pruned.n : js.numAtoms} 个原子${js.canceled ? '，已超时取近似' : ''}）`;
+        coreInfo = t18(
+          `自动识别（MCS，环系 + 连接基，${pruned ? pruned.n : js.numAtoms} 个原子${js.canceled ? '，已超时取近似' : ''}）`,
+          `Auto-detected (MCS, rings + linkers, ${pruned ? pruned.n : js.numAtoms} atoms${js.canceled ? ', timed out/approx.' : ''})`
+        );
       }
     } catch(e){ console.warn(e); }
     try { ml.delete(); } catch(e){}
@@ -525,7 +688,10 @@ function doCompute(smiCol){
     try { rgd.delete(); } catch(e){}
     const matched = recs.filter(r => r.matched);
     const unmatched = valid.filter(r => !r.matched);
-    if (unmatched.length) notes.push(['warn', `${unmatched.length} 个化合物不含这个母核（${unmatched.slice(0,5).map(u => esc(u.id)).join('、')}${unmatched.length>5?'…':''}），放在表格底部，显示完整结构。`]);
+    if (unmatched.length) notes.push(['warn', t18(
+      `${unmatched.length} 个化合物不含这个母核（${unmatched.slice(0,5).map(u => esc(u.id)).join('、')}${unmatched.length>5?'…':''}），放在表格底部，显示完整结构。`,
+      `${unmatched.length} compound(s) do not match this core (${unmatched.slice(0,5).map(u => esc(u.id)).join(', ')}${unmatched.length>5?'…':''}); shown as full structures at the bottom.`
+    )]);
 
     // R labels: drop columns that are constant, fold them into the core
     let labels = [...new Set(matched.flatMap(r => Object.keys(r.R)))].sort((a,b) => +a.slice(1) - +b.slice(1));
@@ -539,7 +705,7 @@ function doCompute(smiCol){
         const z = RD.molzip(coreMol, gm, JSON.stringify({}));
         if (z){ coreMol.delete(); coreMol = z; }
         gm.delete();
-        model.constNotes.push(`${L} = ${labelFor(g) || stripMaps(g)}（全部相同，已并入母核）`);
+        model.constNotes.push(`${L} = ${labelFor(g) || stripMaps(g)}${t18('（全部相同，已并入母核）', ' (constant across series, folded into core)')}`);
       } catch(e){ console.warn('molzip', e); }
     });
     if (coreMol){ try { coreMol.remove_hs_in_place(); } catch(e){} }
@@ -562,14 +728,14 @@ function doCompute(smiCol){
       model.templateSmi = cs.replace(/\[\d+\*\]/g, '[H]');
     }
     model.matched = matched; model.unmatched = unmatched;
-    if (!model.rLabels.length && matched.length) notes.push(['info', '所有化合物的取代基都相同，切到“完整结构”看看。']);
+    if (!model.rLabels.length && matched.length) notes.push(['info', t18('所有化合物的取代基都相同，切到“完整结构”看看。', 'All substituents are identical across matched compounds — switch to "Full Structures" to inspect.')]);
   } else {
     if (coreQ){
       const m = RD.get_mol(coreSmarts);
       if (m){ template = m; try { template.set_new_coords(true); } catch(e){} }
       model.coreSvg = template ? drawPlain(template, 300, 210) : '';
       model.templateSmi = template ? template.get_smiles() : null;
-    } else if (valid.length > 1) notes.push(['warn', '这组化合物没有足够大的共同母核，按完整结构展示。']);
+    } else if (valid.length > 1) notes.push(['warn', t18('这组化合物没有足够大的共同母核，按完整结构展示。', 'No sufficiently large common core found; displaying full structures.')]);
     model.matched = []; model.unmatched = valid;
     if (S.mode === 'rgroup' && !coreQ) model.mode = 'structure';
   }
@@ -709,8 +875,8 @@ function buildTable(){
   const cols = [{key: 'id', label: 'ID', type: 'id'}];
   if (R.mode === 'rgroup'){
     R.rLabels.forEach(L => cols.push({key: 'R:' + L, label: L, type: 'r'}));
-    if (R.unmatched.length) cols.push({key: 'full', label: '结构', type: 'full', onlyUnmatched: true});
-  } else cols.push({key: 'full', label: '结构', type: 'full'});
+    if (R.unmatched.length) cols.push({key: 'full', label: t18('结构', 'Structure'), type: 'full', onlyUnmatched: true});
+  } else cols.push({key: 'full', label: t18('结构', 'Structure'), type: 'full'});
   dataCols.forEach(c => cols.push({key: 'd:' + c.idx, label: c.name, type: 'data', col: c}));
   props.forEach(p => cols.push({key: 'p:' + p.k, label: p.label, type: 'prop', prop: p}));
 
@@ -791,10 +957,10 @@ function rerender(){
   R.notes.forEach(([k, t]) => html += `<div class="msg ${k}">${t}</div>`);
   if (R.coreSvg){
     html += `<div class="corebox" style="margin-top:${R.notes.length?10:0}px"><div class="coresvg">${R.coreSvg}</div><div class="meta">
-      <div><b style="color:var(--ink)">母核</b> · ${esc(R.coreInfo || '')}</div>
+      <div><b style="color:var(--ink)">${t18('母核', 'Core')}</b> · ${esc(R.coreInfo || '')}</div>
       ${R.constNotes.map(n => `<div>${esc(n)}</div>`).join('')}
-      <div style="margin-top:6px">${T.rows.length} 个化合物 · ${R.ms} ms</div>
-      <div style="margin-top:6px">点表头可排序。觉得母核不对，可以在左边“母核”里改成自己指定。</div>
+      <div style="margin-top:6px">${t18(`${T.rows.length} 个化合物 · ${R.ms} ms`, `${T.rows.length} compounds · ${R.ms} ms`)}</div>
+      <div style="margin-top:6px">${t18('点表头可排序。觉得母核不对，可以在左边“母核”里改成自己指定。', 'Click any column header to sort. To override the scaffold, choose "Custom" under Core on the left.')}</div>
     </div></div>`;
   }
   html += `<div class="tablewrap"><table class="sar"><thead><tr>`;
@@ -815,7 +981,7 @@ function rerender(){
   });
   html += `</tbody></table></div>`;
   const colored = S.cols.filter(c => c.role === 'data' && c.dir !== 'none');
-  html += `<div class="legend">${colored.length ? '<i></i> 绿 = 更好，红 = 更差（越低越好的列按对数着色）' : ''}${T.ref ? ' · <span style="box-shadow:inset 3px 0 0 #e08a00;padding:0 6px">橙色竖线</span> = 相对第 1 行变化的 R 基' : ''}</div>`;
+  html += `<div class="legend">${colored.length ? `<i></i> ${t18('绿 = 更好，红 = 更差（越低越好的列按对数着色）', 'Green = better, Red = worse (lower-is-better columns use log scale)')}` : ''}${T.ref ? ` · <span style="box-shadow:inset 3px 0 0 #e08a00;padding:0 6px">${t18('橙色竖线', 'Orange bar')}</span> = ${t18('相对第 1 行变化的 R 基', 'R-group changed vs. row 1')}` : ''}</div>`;
   if (S.sourceNote) html += `<div class="legend" style="margin-top:4px">${esc(S.sourceNote)}</div>`;
   out(html);
   document.querySelectorAll('table.sar th').forEach(th => th.onclick = () => {
@@ -899,7 +1065,7 @@ async function exportPptx(){
   const T = buildTable(), R = S.result;
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 in
   const SW = 13.33, SH = 7.5, M = 0.4;
-  const title = $('title').value.trim() || 'SAR 表';
+  const title = $('title').value.trim() || defaultTitleFor('table');
   const PX = 96;
   const tableWpx = T.cols.reduce((a, c) => a + c.w, 0);
   const coreW = R.coreSvg ? 2.9 : 0;
@@ -981,8 +1147,8 @@ function tableText(delim){
 }
 async function exportCsv(){ await saveFile(fname('csv'), new Blob(['﻿' + tableText(',')], {type: 'text/csv'})); }
 async function copyText(){
-  try { await navigator.clipboard.writeText(tableText('\t')); toast('已复制，可直接粘到 Excel'); }
-  catch(e){ toast('浏览器不允许复制，请用导出 CSV'); }
+  try { await navigator.clipboard.writeText(tableText('\t')); toast(t18('已复制，可直接粘到 Excel', 'Copied — paste directly into Excel')); }
+  catch(e){ toast(t18('浏览器不允许复制，请用导出 CSV', 'Clipboard blocked by browser; use Export CSV instead')); }
 }
 
 /* ---------------- downloads ---------------- */
@@ -992,8 +1158,8 @@ async function saveFile(name, blob){
     if (dlNS === undefined) dlNS = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null;
   } catch(e){ dlNS = null; }
   if (dlNS){
-    try { await dlNS.save({filename: name, data: blob}); toast('已保存 ' + name); }
-    catch(e){ if (e && e.code === 'declined') return; toast('保存失败：' + (e && e.code || e)); }
+    try { await dlNS.save({filename: name, data: blob}); toast(t18('已保存 ', 'Saved ') + name); }
+    catch(e){ if (e && e.code === 'declined') return; toast(t18('保存失败：', 'Save failed: ') + (e && e.code || e)); }
     return;
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -1005,7 +1171,7 @@ function fname(ext){
 }
 async function busy(btn, fn){
   const b = $(btn), old = b.textContent; b.disabled = true; b.innerHTML = '<span class="loading"></span>' + old;
-  try { await fn(); } catch(e){ console.error(e); toast('导出出错：' + e); }
+  try { await fn(); } catch(e){ console.error(e); toast(t18('导出出错：', 'Export error: ') + e); }
   b.disabled = false; b.textContent = old;
 }
 $('btnPptx').onclick = () => busy('btnPptx', S.view === 'route' ? exportRoutePptx : exportPptx);
@@ -1027,8 +1193,7 @@ $('viewTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
   S.view = b.dataset.v;
   const tbl = S.view === 'table';
   $('btnCsv').style.display = (tbl || S.view === 'nextbatch') ? '' : 'none'; $('btnCopy').style.display = tbl ? '' : 'none';
-  if (S.view === 'route' && $('title').value === 'SAR 表') $('title').value = '先导化合物演变路线';
-  if (S.view === 'scatter' && ($('title').value === 'SAR 表' || $('title').value === '先导化合物演变路线')) $('title').value = '活性 vs 性质';
+  if (isDefaultViewTitle($('title').value)) $('title').value = defaultTitleFor(S.view);
   if (S.result) rerender();
 });
 // rerender dispatcher for scatter (route is handled inside rerender)
@@ -1048,30 +1213,42 @@ function tani(a, b){ const A = fpOf(a), B = fpOf(b); let c = 0; for (const x of 
 function numVal(r, col){ const p = parseNum(r.raw[col.idx]); return p ? p.v : null; }
 function scoredCols(){ return S.cols.filter(c => c.role === 'data' && c.dir !== 'none'); }
 function primaryCol(){ const c = scoredCols(); return c.find(x => x.dir === 'low') || c[0] || null; }
-function shortName(col){ return col.name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/selectivity/i, '选择性').trim().slice(0, 18); }
+function shortName(col){
+  let s = col.name.replace(/\s*\([^)]*\)\s*/g, ' ');
+  if (LANG === 'zh') s = s.replace(/selectivity/i, '选择性');
+  return s.trim().slice(0, 18);
+}
 function colorFor(col, raw){
   const p = parseNum(raw);
   if (!p || col.dir === 'none' || col._min === undefined || !(col._max > col._min)) return null;
   let t = (col._tr(p.v) - col._min) / (col._max - col._min); t = Math.max(0, Math.min(1, t));
   return heat(col.dir === 'low' ? t : 1 - t);
 }
-const NAME_EXTRA = [['*C1CCCCC1','cHex'],['*C1CCCC1','cPent'],['*C1CCOCC1','4-THP'],['*C1CCCOC1','3-THP'],['*C1CCNCC1','4-哌啶基'],
-  ['*C1CCCNC1','3-哌啶基'],['*N1CCOCC1','吗啉基'],['*N1CCN(C)CC1','4-甲基哌嗪基'],['*N1CCCCC1','哌啶-1-基'],['*Cc1ccccc1','Bn'],['*c1ccccc1','Ph'],
-  ['*c1ccncc1','4-吡啶基'],['*c1cccnc1','3-吡啶基'],['*c1ccccn1','2-吡啶基'],['*C(C)O','CH(OH)Me'],['*C(O)CC','CH(OH)Et'],['*C(C)(C)O','C(OH)Me₂'],
-  ['*C(O)CO','CH(OH)CH₂OH'],['*CCC#N','CH₂CH₂CN'],['*C1CCC(O)CC1','4-OH-cHex'],['*C1CCCCC1O','2-OH-cHex'],['*C1CCC(NS(C)(=O)=O)CC1','4-NHMs-cHex'],
-  ['*C1CCNCC1(F)F','3,3-二氟-4-哌啶基'],['*C1CCN(CCC#N)CC1','1-氰乙基-4-哌啶基'],['*C1CCN(Cc2ccccc2)CC1','1-苄基-4-哌啶基'],
-  ['*OCCCN1CCOCC1','O(CH₂)₃吗啉'],['*OCCN1CCOCC1','O(CH₂)₂吗啉'],['*OCCCN1CCN(C)CC1','O(CH₂)₃-N-甲基哌嗪'],
-  ['*OCCN1CCN(C)CC1','O(CH₂)₂-N-甲基哌嗪'],['*OCCCN1CCCCC1','O(CH₂)₃哌啶'],['*OCCN(C)C','O(CH₂)₂NMe₂'],
-  ['*OCCCN(C)C','O(CH₂)₃NMe₂'],['*OCCO','O(CH₂)₂OH'],['*OCCOC','O(CH₂)₂OMe'],['*N1CCOCC1','吗啉-4-基'],
-  ['*OC(F)(F)F','OCF₃'],['*S(=O)(=O)N','SO₂NH₂'],['*c1ccc(F)cc1','4-F-Ph'],['*c1ccccc1F','2-F-Ph']];
+const NAME_EXTRA = [
+  ['*C1CCCCC1','cHex','cHex'],['*C1CCCC1','cPent','cPent'],['*C1CCOCC1','4-THP','4-THP'],['*C1CCCOC1','3-THP','3-THP'],
+  ['*C1CCNCC1','4-哌啶基','4-piperidinyl'],['*C1CCCNC1','3-哌啶基','3-piperidinyl'],['*N1CCOCC1','吗啉基','morpholinyl'],
+  ['*N1CCN(C)CC1','4-甲基哌嗪基','4-Me-piperazinyl'],['*N1CCCCC1','哌啶-1-基','piperidin-1-yl'],['*Cc1ccccc1','Bn','Bn'],
+  ['*c1ccccc1','Ph','Ph'],['*c1ccncc1','4-吡啶基','4-pyridyl'],['*c1cccnc1','3-吡啶基','3-pyridyl'],['*c1ccccn1','2-吡啶基','2-pyridyl'],
+  ['*C(C)O','CH(OH)Me','CH(OH)Me'],['*C(O)CC','CH(OH)Et','CH(OH)Et'],['*C(C)(C)O','C(OH)Me₂','C(OH)Me₂'],
+  ['*C(O)CO','CH(OH)CH₂OH','CH(OH)CH₂OH'],['*CCC#N','CH₂CH₂CN','CH₂CH₂CN'],['*C1CCC(O)CC1','4-OH-cHex','4-OH-cHex'],
+  ['*C1CCCCC1O','2-OH-cHex','2-OH-cHex'],['*C1CCC(NS(C)(=O)=O)CC1','4-NHMs-cHex','4-NHMs-cHex'],
+  ['*C1CCNCC1(F)F','3,3-二氟-4-哌啶基','3,3-diF-4-piperidinyl'],['*C1CCN(CCC#N)CC1','1-氰乙基-4-哌啶基','1-cyanoethyl-4-pip'],
+  ['*C1CCN(Cc2ccccc2)CC1','1-苄基-4-哌啶基','1-Bn-4-piperidinyl'],
+  ['*OCCCN1CCOCC1','O(CH₂)₃吗啉','O(CH₂)₃-morph'],['*OCCN1CCOCC1','O(CH₂)₂吗啉','O(CH₂)₂-morph'],
+  ['*OCCCN1CCN(C)CC1','O(CH₂)₃-N-甲基哌嗪','O(CH₂)₃-NMe-pip'],['*OCCN1CCN(C)CC1','O(CH₂)₂-N-甲基哌嗪','O(CH₂)₂-NMe-pip'],
+  ['*OCCCN1CCCCC1','O(CH₂)₃哌啶','O(CH₂)₃-pip'],['*OCCN(C)C','O(CH₂)₂NMe₂','O(CH₂)₂NMe₂'],
+  ['*OCCCN(C)C','O(CH₂)₃NMe₂','O(CH₂)₃NMe₂'],['*OCCO','O(CH₂)₂OH','O(CH₂)₂OH'],['*OCCOC','O(CH₂)₂OMe','O(CH₂)₂OMe'],
+  ['*N1CCOCC1','吗啉-4-基','morpholin-4-yl'],['*OC(F)(F)F','OCF₃','OCF₃'],['*S(=O)(=O)N','SO₂NH₂','SO₂NH₂'],
+  ['*c1ccc(F)cc1','4-F-Ph','4-F-Ph'],['*c1ccccc1F','2-F-Ph','2-F-Ph']
+];
 let nameMap = null;
 function routeName(g){
   if (!g) return 'H';
-  if (!nameMap){ nameMap = {...smallMap}; NAME_EXTRA.forEach(([sm, l]) => { const m = RD.get_mol(sm); if (m){ nameMap[m.get_smiles()] = l; m.delete(); } }); }
+  if (!nameMap){ nameMap = {...smallMap}; NAME_EXTRA.forEach(([sm, zh, en]) => { const m = RD.get_mol(sm); if (m){ nameMap[m.get_smiles()] = t18(zh, en); m.delete(); } }); }
   if (isH(g)) return 'H';
   const k = canonDummy(g); if (nameMap[k]) return nameMap[k];
   const flat = canonDummy(g.replace(/@+/g, ''));
-  if (nameMap[flat]) return nameMap[flat] + '（手性）';
+  if (nameMap[flat]) return nameMap[flat] + t18('（手性）', ' (chiral)');
   let sm = stripMaps(g).replace(/\[\*\]/g, '*');
   try {                                   // write it starting at the attachment point so it reads left to right
     const m = RD.get_mol(sm);
@@ -1125,10 +1302,10 @@ function describeChange(a, b){
   const R = S.result;
   if (R.mode === 'rgroup' && a.matched && b.matched){
     const diffs = R.rLabels.filter(L => (a.Rcell[L] || {}).key !== (b.Rcell[L] || {}).key);
-    if (!diffs.length) return '立体化学改变';
+    if (!diffs.length) return t18('立体化学改变', 'Stereochemistry change');
     return diffs.map(L => { const x = routeName(a.R[L]), y = routeName(b.R[L]); return (x + y).length > 12 ? `${L}: ${x} →\n${y}` : `${L}: ${x} → ${y}`; }).join('\n');
   }
-  return '结构改变（见高亮）';
+  return t18('结构改变（见高亮）', 'Structural change (highlighted)');
 }
 function foldChanges(a, b){
   return scoredCols().slice(0, 3).map(col => {
@@ -1170,7 +1347,7 @@ function routeSvg(rec, prev){
 }
 function stageLabel(pos, n, i){
   if (S.route.labels[i] != null) return S.route.labels[i];
-  return pos === 0 ? '起点 / Hit' : pos === n - 1 ? '最优化合物' : `第 ${pos} 步`;
+  return pos === 0 ? t18('起点 / Hit', 'Start / Hit') : pos === n - 1 ? t18('最优化合物', 'Lead / Best') : t18(`第 ${pos} 步`, `Step ${pos}`);
 }
 function routeModel(){
   buildTable(); // refresh color scales on S.cols
@@ -1191,17 +1368,17 @@ function routeModel(){
 }
 function renderRoute(){
   const R = S.result;
-  if (R.valid.length < 2){ out('<div class="empty">至少需要 2 个化合物才能画路线。</div>'); return; }
+  if (R.valid.length < 2){ out(`<div class="empty">${t18('至少需要 2 个化合物才能画路线。', 'At least 2 valid compounds are required to draw a lead route.')}</div>`); return; }
   const M = routeModel();
   const inPath = new Set(S.route.ids);
-  let h = `<div class="route-bar"><span style="color:var(--muted)">路线：</span>`;
+  let h = `<div class="route-bar"><span style="color:var(--muted)">${t18('路线：', 'Route:')}</span>`;
   M.steps.forEach((s, k) => {
     h += `<span class="chip"><b>${k + 1}</b>${esc(s.rec.id)}
-      <button data-act="left" data-k="${k}" title="前移" ${k === 0 ? 'disabled' : ''}>‹</button><button data-act="right" data-k="${k}" title="后移" ${k === M.steps.length - 1 ? 'disabled' : ''}>›</button><button data-act="del" data-k="${k}" title="移除">✕</button></span>`;
+      <button data-act="left" data-k="${k}" title="${t18('前移', 'Move left')}" ${k === 0 ? 'disabled' : ''}>‹</button><button data-act="right" data-k="${k}" title="${t18('后移', 'Move right')}" ${k === M.steps.length - 1 ? 'disabled' : ''}>›</button><button data-act="del" data-k="${k}" title="${t18('移除', 'Remove')}">✕</button></span>`;
   });
-  h += `<select id="routeAdd"><option value="">＋ 添加化合物</option>${R.valid.filter(r => !inPath.has(r.i)).map(r => `<option value="${r.i}">${esc(r.id)}</option>`).join('')}</select>
-    <button id="routeAuto">自动推荐</button></div>
-    <div class="hint" style="margin:-4px 0 10px">橙色 = 相对上一步改动的原子。阶段名和箭头上的文字都可以直接点击修改。▲ = 变好，▼ = 变差。</div>
+  h += `<select id="routeAdd"><option value="">${t18('＋ 添加化合物', '+ Add compound')}</option>${R.valid.filter(r => !inPath.has(r.i)).map(r => `<option value="${r.i}">${esc(r.id)}</option>`).join('')}</select>
+    <button id="routeAuto">${t18('自动推荐', 'Auto-Pick')}</button></div>
+    <div class="hint" style="margin:-4px 0 10px">${t18('橙色 = 相对上一步改动的原子。阶段名和箭头上的文字都可以直接点击修改。▲ = 变好，▼ = 变差。', 'Orange = atoms modified vs. previous step. Click stage titles or arrow notes to edit inline. ▲ = improved, ▼ = worse.')}</div>
     <div class="route">`;
   M.steps.forEach((s, k) => {
     if (k > 0){
@@ -1218,7 +1395,7 @@ function renderRoute(){
   out(h);
   document.querySelectorAll('.route-bar .chip button').forEach(b => b.onclick = () => {
     const k = +b.dataset.k, ids = S.route.ids;
-    if (b.dataset.act === 'del'){ ids.splice(k, 1); if (ids.length < 2){ toast('路线至少保留 2 个化合物'); if (!ids.length) S.route.ids = []; } }
+    if (b.dataset.act === 'del'){ ids.splice(k, 1); if (ids.length < 2){ toast(t18('路线至少保留 2 个化合物', 'Keep at least 2 compounds in the route')); if (!ids.length) S.route.ids = []; } }
     if (b.dataset.act === 'left' && k > 0) [ids[k - 1], ids[k]] = [ids[k], ids[k - 1]];
     if (b.dataset.act === 'right' && k < ids.length - 1) [ids[k + 1], ids[k]] = [ids[k], ids[k + 1]];
     renderRoute();
@@ -1305,7 +1482,7 @@ async function exportRoutePptx(){
   const s = Math.min((SW - 2 * Mg) / (L.W / 96), (SH - top - 0.55) / (L.H / 96)) / 96;
   const ox = Mg + ((SW - 2 * Mg) - L.W * s) / 2, oy = top;
   const slide = pptx.addSlide();
-  slide.addText($('title').value.trim() || '先导化合物演变路线', {x: Mg, y: 0.3, w: SW - 2 * Mg, h: 0.6, fontSize: 24, bold: true, color: '1D2430', fontFace: 'Arial'});
+  slide.addText($('title').value.trim() || defaultTitleFor('route'), {x: Mg, y: 0.3, w: SW - 2 * Mg, h: 0.6, fontSize: 24, bold: true, color: '1D2430', fontFace: 'Arial'});
   const fs = Math.max(7, Math.min(12, 12 * s * 96));
   for (const c of L.cards){
     const st = M.steps[c.k], x = ox + c.x * s, y = oy + c.y * s, w = c.w * s, h = c.h * s, last = c.k === M.steps.length - 1;
@@ -1365,8 +1542,8 @@ function scatterVars(){
   dcols.forEach(c => vars.push({key: 'd:' + c.idx, label: c.name, dir: c.dir, get: r => numVal(r, c)}));
   PROPS.forEach(p => vars.push({key: 'p:' + p.k, label: p.label, dir: 'none', get: r => r.desc ? p.get(r.desc) : null}));
   if (firstP){
-    vars.push({key: 'lipe', label: `LipE（${firstP.label} − cLogP）`, dir: 'high', get: r => { const a = firstP.get(r); return a == null || !r.desc ? null : a - r.desc.CrippenClogP; }});
-    vars.push({key: 'le', label: `LE（${firstP.label}）`, dir: 'high', get: r => { const a = firstP.get(r); return a == null || !r.desc ? null : 1.37 * a / r.desc.NumHeavyAtoms; }});
+    vars.push({key: 'lipe', label: t18(`LipE（${firstP.label} − cLogP）`, `LipE (${firstP.label} − cLogP)`), dir: 'high', get: r => { const a = firstP.get(r); return a == null || !r.desc ? null : a - r.desc.CrippenClogP; }});
+    vars.push({key: 'le', label: t18(`LE（${firstP.label}）`, `LE (${firstP.label})`), dir: 'high', get: r => { const a = firstP.get(r); return a == null || !r.desc ? null : 1.37 * a / r.desc.NumHeavyAtoms; }});
   }
   return {vars, firstP};
 }
@@ -1446,7 +1623,7 @@ function scatterSvg(M, W, H, forExport){
     g += `</linearGradient></defs><rect x="${lx}" y="${ly}" width="14" height="${lh}" fill="url(#cg)" rx="3"/>`;
     const fv = t => { const v = useLog ? Math.pow(10, t) : t; return Math.abs(v) >= 100 ? v.toFixed(0) : +v.toPrecision(2) + ''; };
     g += `<text x="${lx + 20}" y="${ly + 8}" font-size="11" fill="#4a5361">${fv(chi)}</text><text x="${lx + 20}" y="${ly + lh}" font-size="11" fill="#4a5361">${fv(clo)}</text>`;
-    const cl = M.C.label.replace(/selectivity/i, '选择性'); const words = cl.length > 14 ? [cl.slice(0, 14), cl.slice(14, 28)] : [cl];
+    const cl = LANG === 'zh' ? M.C.label.replace(/selectivity/i, '选择性') : M.C.label; const words = cl.length > 14 ? [cl.slice(0, 14), cl.slice(14, 28)] : [cl];
     words.forEach((w, i) => g += `<text x="${lx - 4}" y="${ly + lh + 20 + i * 14}" font-size="11" fill="#1d2430" font-weight="600">${esc(w)}</text>`);
   }
   g += `</svg>`;
@@ -1464,16 +1641,16 @@ function tipSvg(r){ if (!tipSvgCache.has(r.i)){ const m = RD.get_mol(r.smi); try
 function renderScatter(){
   const R = S.result;
   const M = scatterModel();
-  const opt = (sel, allowNone) => (allowNone ? `<option value="none" ${sel === 'none' ? 'selected' : ''}>不着色</option>` : '') + M.vars.map(v => `<option value="${esc(v.key)}" ${v.key === sel ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
+  const opt = (sel, allowNone) => (allowNone ? `<option value="none" ${sel === 'none' ? 'selected' : ''}>${t18('不着色', 'None')}</option>` : '') + M.vars.map(v => `<option value="${esc(v.key)}" ${v.key === sel ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
   let h = `<div class="route-bar">
     <label>X <select id="scX">${opt(S.scatter.x)}</select></label>
     <label>Y <select id="scY">${opt(S.scatter.y)}</select></label>
-    <label>颜色 <select id="scC">${opt(S.scatter.c, true)}</select></label>
-    <label><input type="checkbox" id="scL" ${S.scatter.labels ? 'checked' : ''}> 显示 ID</label></div>
-    <div class="hint" style="margin:-4px 0 10px">Ki/IC50（nM 或 µM）已自动换算成 pKi/pIC50。X 选 cLogP、Y 选 p 值时会画 LipE 参考线。悬停看结构，点击可加入/移出演变路线（黑框 = 已在路线里）。</div>`;
-  if (M.pts.length < 2){ out(h + `<div class="empty">这两列能画的数据不到 2 个点，换一列试试。</div>`); bindScatter(); return; }
+    <label>${t18('颜色', 'Color')} <select id="scC">${opt(S.scatter.c, true)}</select></label>
+    <label><input type="checkbox" id="scL" ${S.scatter.labels ? 'checked' : ''}> ${t18('显示 ID', 'Show IDs')}</label></div>
+    <div class="hint" style="margin:-4px 0 10px">${t18('Ki/IC50（nM 或 µM）已自动换算成 pKi/pIC50。X 选 cLogP、Y 选 p 值时会画 LipE 参考线。悬停看结构，点击可加入/移出演变路线（黑框 = 已在路线里）。', 'Ki/IC50 (nM or µM) are auto-converted to pKi/pIC50. LipE contours appear when plotting cLogP vs. pActivity. Hover to inspect structures; click to add/remove from Lead Route (dark ring = in route).')}</div>`;
+  if (M.pts.length < 2){ out(h + `<div class="empty">${t18('这两列能画的数据不到 2 个点，换一列试试。', 'Fewer than 2 plottable points for these axes — try selecting another column.')}</div>`); bindScatter(); return; }
   h += `<div id="scWrap" style="position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden"></div>
-    <div class="legend">${M.pts.length} 个化合物${R.valid.length > M.pts.length ? `（${R.valid.length - M.pts.length} 个缺数据未画）` : ''}</div>`;
+    <div class="legend">${t18(`${M.pts.length} 个化合物${R.valid.length > M.pts.length ? `（${R.valid.length - M.pts.length} 个缺数据未画）` : ''}`, `${M.pts.length} compounds${R.valid.length > M.pts.length ? ` (${R.valid.length - M.pts.length} missing data omitted)` : ''}`)}</div>`;
   if (S.sourceNote) h += `<div class="legend" style="margin-top:4px">${esc(S.sourceNote)}</div>`;
   out(h);
   const wrap = $('scWrap');
@@ -1484,7 +1661,7 @@ function renderScatter(){
   wrap.querySelectorAll('circle.pt').forEach(c => {
     const r = recByI(+c.dataset.i), p = M.pts.find(q => q.r.i === r.i);
     const show = () => {
-      tip.innerHTML = `<b>${esc(r.id)}</b><div>${tipSvg(r)}</div><div>${esc(M.X.label)}: <b>${(+p.x).toPrecision(3)}</b></div><div>${esc(M.Y.label)}: <b>${(+p.y).toPrecision(3)}</b></div>${M.C && p.c != null ? `<div>${esc(M.C.label)}: <b>${(+p.c).toPrecision(3)}</b></div>` : ''}<div style="color:var(--muted);margin-top:3px">${S.route.ids.includes(r.i) ? '点击移出路线' : '点击加入演变路线'}</div>`;
+      tip.innerHTML = `<b>${esc(r.id)}</b><div>${tipSvg(r)}</div><div>${esc(M.X.label)}: <b>${(+p.x).toPrecision(3)}</b></div><div>${esc(M.Y.label)}: <b>${(+p.y).toPrecision(3)}</b></div>${M.C && p.c != null ? `<div>${esc(M.C.label)}: <b>${(+p.c).toPrecision(3)}</b></div>` : ''}<div style="color:var(--muted);margin-top:3px">${S.route.ids.includes(r.i) ? t18('点击移出路线', 'Click to remove from route') : t18('点击加入演变路线', 'Click to add to Lead Route')}</div>`;
       const box = wrap.getBoundingClientRect(), cb = c.getBoundingClientRect();
       let x = cb.left - box.left + 14, y = cb.top - box.top - 10;
       if (x + 230 > box.width) x = cb.left - box.left - 234;
@@ -1495,8 +1672,8 @@ function renderScatter(){
     c.onclick = () => {
       if (!S.route.ids.length) S.route.ids = autoRoute();
       const k = S.route.ids.indexOf(r.i);
-      if (k >= 0){ S.route.ids.splice(k, 1); toast(`已从路线移出 ${r.id}`); }
-      else { S.route.ids.push(r.i); toast(`已加入路线：${r.id}（到“演变路线”调整顺序）`); }
+      if (k >= 0){ S.route.ids.splice(k, 1); toast(t18(`已从路线移出 ${r.id}`, `Removed ${r.id} from route`)); }
+      else { S.route.ids.push(r.i); toast(t18(`已加入路线：${r.id}（到“演变路线”调整顺序）`, `Added ${r.id} to Lead Route`)); }
       renderScatter();
     };
   });
@@ -1532,7 +1709,7 @@ async function exportScatterPng(){
 }
 async function exportScatterPptx(){
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';
-  const SW = 13.33, SH = 7.5, Mg = 0.4, title = $('title').value.trim() || '活性 vs 性质';
+  const SW = 13.33, SH = 7.5, Mg = 0.4, title = $('title').value.trim() || defaultTitleFor('scatter');
   const {cv, M} = await scatterPngData(1200, 600, 2.5);
   const s1 = pptx.addSlide();
   s1.addText(title, {x: Mg, y: 0.3, w: SW - 2 * Mg, h: 0.6, fontSize: 24, bold: true, color: '1D2430', fontFace: 'Arial'});
@@ -1540,14 +1717,14 @@ async function exportScatterPptx(){
   if (S.sourceNote) s1.addText(S.sourceNote, {x: Mg, y: SH - 0.42, w: SW - 2 * Mg - 1.4, h: 0.32, fontSize: 8, color: '6B7380'});
   // slide 2: native, editable PowerPoint chart
   const s2 = pptx.addSlide();
-  s2.addText(title + '（可编辑图表）', {x: Mg, y: 0.3, w: SW - 2 * Mg, h: 0.6, fontSize: 24, bold: true, color: '1D2430', fontFace: 'Arial'});
+  s2.addText(title + t18('（可编辑图表）', ' (Editable Chart)'), {x: Mg, y: 0.3, w: SW - 2 * Mg, h: 0.6, fontSize: 24, bold: true, color: '1D2430', fontFace: 'Arial'});
   s2.addChart(pptx.ChartType.scatter, [{name: M.X.label, values: M.pts.map(p => +p.x.toFixed(3))}, {name: M.Y.label, values: M.pts.map(p => +p.y.toFixed(3)), labels: M.pts.map(p => p.r.id)}], {
     ...(() => { const xs = M.pts.map(p => p.x), ys = M.pts.map(p => p.y), dx = (Math.max(...xs) - Math.min(...xs)) * 0.08 || 0.5, dy = (Math.max(...ys) - Math.min(...ys)) * 0.08 || 0.5; const r = v => +v.toFixed(1); return {catAxisMinVal: r(Math.min(...xs) - dx), catAxisMaxVal: r(Math.max(...xs) + dx), valAxisMinVal: r(Math.min(...ys) - dy), valAxisMaxVal: r(Math.max(...ys) + dy)}; })(),
     x: Mg, y: 1.05, w: SW - 2 * Mg, h: 5.7, lineSize: 0, lineDataSymbol: 'circle', lineDataSymbolSize: 9, chartColors: ['3D6FA8'],
     showLegend: false, showValAxisTitle: true, valAxisTitle: M.Y.label, showCatAxisTitle: true, catAxisTitle: M.X.label,
     valAxisTitleFontSize: 12, catAxisTitleFontSize: 12, valGridLine: {color: 'EEF0F3', size: 1}, catGridLine: {color: 'EEF0F3', size: 1}
   });
-  s2.addText('PowerPoint 原生图表：右键 → 编辑数据 可改数值、坐标轴和样式。', {x: Mg, y: SH - 0.45, w: SW - 2 * Mg, h: 0.3, fontSize: 9, color: '6B7380'});
+  s2.addText(t18('PowerPoint 原生图表：右键 → 编辑数据 可改数值、坐标轴和样式。', 'Native PowerPoint chart: right-click → Edit Data to modify values, axes, and styling.'), {x: Mg, y: SH - 0.45, w: SW - 2 * Mg, h: 0.3, fontSize: 9, color: '6B7380'});
   const blob = await pptx.write({outputType: 'blob'});
   await saveFile(fname('pptx'), blob);
 }
@@ -1562,7 +1739,7 @@ $('btnPng').onclick = () => busy('btnPng', S.view === 'route' ? exportRoutePng :
 S.cards = {ids: [], tags: {}, notes: {}, perSlide: 3};
 (() => {
   const cb = document.querySelector('#viewTabs button[data-v=cards]'), prev = cb.onclick;
-  cb.onclick = () => { if (['SAR 表', '先导化合物演变路线', '活性 vs 性质'].includes($('title').value)) $('title').value = '重点化合物'; prev(); };
+  cb.onclick = () => { if (isDefaultViewTitle($('title').value)) $('title').value = defaultTitleFor('cards'); prev(); };
 })();
 const _rerender2 = rerender;
 rerender = function(){ if (S.result && S.view === 'cards') return renderCards(); return _rerender2(); };
@@ -1623,9 +1800,9 @@ function cardModel(){
   const pc = primaryCol(), pp = pc ? potencyP(pc) : null;
   return S.cards.ids.map(i => {
     const r = recByI(i), d = r.desc || {};
-    const act = dcols.map(c => ({name: c.name.replace(/selectivity/i, '选择性'), text: r.raw[c.idx] || '—', bg: colorFor(c, r.raw[c.idx])}));
+    const act = dcols.map(c => ({name: LANG === 'zh' ? c.name.replace(/selectivity/i, '选择性') : c.name, text: r.raw[c.idx] || '—', bg: colorFor(c, r.raw[c.idx])}));
     const derived = [];
-    if (pc){ const rk = rankText(r, pc); if (rk) derived.push({name: `${shortName(pc)} 排名`, text: rk}); }
+    if (pc){ const rk = rankText(r, pc); if (rk) derived.push({name: `${shortName(pc)} ${t18('排名', 'Rank')}`, text: rk}); }
     if (pp && r.desc){ const v = numVal(r, pc); if (v && v > 0){ const p = pp.off - Math.log10(v); derived.push({name: pp.label, text: p.toFixed(2)}); derived.push({name: 'LipE', text: (p - d.CrippenClogP).toFixed(2)}); derived.push({name: 'LE', text: (1.37 * p / d.NumHeavyAtoms).toFixed(2)}); } }
     const props = r.desc ? LIMITS.map(L => ({name: L.label, text: L.fmt(L.get(d)), bad: L.get(d) > L.lim, lim: L.lim})) : [];
     return {rec: r, tag: S.cards.tags[i] ?? '', note: S.cards.notes[i] ?? '', svg: cardSvg(r), radar: r.desc ? radarSvg(d, 150) : '', act, derived, props};
@@ -1634,24 +1811,24 @@ function cardModel(){
 function renderCards(){
   const R = S.result;
   const C = cardModel(), inSet = new Set(S.cards.ids);
-  let h = `<div class="route-bar"><span style="color:var(--muted)">卡片：</span>`;
+  let h = `<div class="route-bar"><span style="color:var(--muted)">${t18('卡片：', 'Cards:')}</span>`;
   C.forEach((c, k) => h += `<span class="chip">${esc(c.rec.id)}<button data-act="left" data-k="${k}" ${k === 0 ? 'disabled' : ''}>‹</button><button data-act="right" data-k="${k}" ${k === C.length - 1 ? 'disabled' : ''}>›</button><button data-act="del" data-k="${k}">✕</button></span>`);
-  h += `<select id="cardAdd"><option value="">＋ 添加化合物</option>${R.valid.filter(r => !inSet.has(r.i)).map(r => `<option value="${r.i}">${esc(r.id)}</option>`).join('')}</select>
-    <button id="cardTop">活性前 3</button><button id="cardRoute" ${S.route.ids.length ? '' : 'disabled'}>用路线里的化合物</button>
-    <label style="margin-left:auto">PPT 每页 <select id="cardPer">${[1, 2, 3].map(n => `<option ${S.cards.perSlide === n ? 'selected' : ''}>${n}</option>`).join('')}</select> 张</label></div>
-    <div class="hint" style="margin:-4px 0 10px">标签和备注可以直接点击填写，会带进导出的 PPT 和 PNG。性质超出 Ro5 / Veber 限值的标红；雷达图虚线 = 限值。</div>`;
-  if (!C.length){ out(h + '<div class="empty">还没有选化合物，从上面添加一个。</div>'); bindCards(); return; }
+  h += `<select id="cardAdd"><option value="">${t18('＋ 添加化合物', '+ Add compound')}</option>${R.valid.filter(r => !inSet.has(r.i)).map(r => `<option value="${r.i}">${esc(r.id)}</option>`).join('')}</select>
+    <button id="cardTop">${t18('活性前 3', 'Top 3 Potent')}</button><button id="cardRoute" ${S.route.ids.length ? '' : 'disabled'}>${t18('用路线里的化合物', 'Use Route Compounds')}</button>
+    <label style="margin-left:auto">${t18('PPT 每页 ', 'PPT ')}<select id="cardPer">${[1, 2, 3].map(n => `<option ${S.cards.perSlide === n ? 'selected' : ''}>${n}</option>`).join('')}</select>${t18(' 张', ' / slide')}</label></div>
+    <div class="hint" style="margin:-4px 0 10px">${t18('标签和备注可以直接点击填写，会带进导出的 PPT 和 PNG。性质超出 Ro5 / Veber 限值的标红；雷达图虚线 = 限值。', 'Click tags and notes to edit inline — they carry into exported PPT and PNG. Properties exceeding Ro5/Veber limits are highlighted red; dashed radar line = limit.')}</div>`;
+  if (!C.length){ out(h + `<div class="empty">${t18('还没有选化合物，从上面添加一个。', 'No compounds selected yet — add one above.')}</div>`); bindCards(); return; }
   h += `<div class="cards">`;
   C.forEach(c => {
     h += `<div class="ccard">
-      <div class="chead"><div class="ctag" contenteditable="true" data-i="${c.rec.i}" data-ph="＋ 标签（如 Lead / 候选）">${esc(c.tag)}</div><div class="cid">${esc(c.rec.id)}</div></div>
+      <div class="chead"><div class="ctag" contenteditable="true" data-i="${c.rec.i}" data-ph="${t18('＋ 标签（如 Lead / 候选）', '+ Tag (e.g., Lead / Hit)')}">${esc(c.tag)}</div><div class="cid">${esc(c.rec.id)}</div></div>
       <div class="csvg">${c.svg}</div>
-      <div class="csec">活性</div>
+      <div class="csec">${t18('活性', 'Potency')}</div>
       <div class="rdata">${c.act.map(a => `<span title="${esc(a.name)}">${esc(a.name)}</span><span style="${a.bg ? 'background:' + a.bg : ''}">${esc(a.text)}</span>`).join('')}
         ${c.derived.map(a => `<span>${esc(a.name)}</span><span>${esc(a.text)}</span>`).join('')}</div>
-      <div class="csec">性质</div>
-      <div class="cprop"><div class="rdata">${c.props.map(p => `<span>${esc(p.name)}</span><span class="${p.bad ? 'bad' : ''}" title="限值 ${p.lim}">${esc(p.text)}</span>`).join('')}</div><div>${c.radar}</div></div>
-      <div class="cnote" contenteditable="true" data-i="${c.rec.i}" data-ph="备注：亮点 / 问题 / 下一步…">${esc(c.note)}</div>
+      <div class="csec">${t18('性质', 'Properties')}</div>
+      <div class="cprop"><div class="rdata">${c.props.map(p => `<span>${esc(p.name)}</span><span class="${p.bad ? 'bad' : ''}" title="${t18('限值', 'Limit')} ${p.lim}">${esc(p.text)}</span>`).join('')}</div><div>${c.radar}</div></div>
+      <div class="cnote" contenteditable="true" data-i="${c.rec.i}" data-ph="${t18('备注：亮点 / 问题 / 下一步…', 'Notes: strengths / liabilities / next steps…')}">${esc(c.note)}</div>
     </div>`;
   });
   h += `</div>`;
@@ -1703,18 +1880,18 @@ async function drawCardCanvas(ctx, c, x0, y0){
     if (bg){ ctx.fillStyle = bg; rrect(ctx, x + w - tw - 12, y + 1, tw + 12, 18, 4); ctx.fill(); }
     ctx.fillStyle = bad ? '#c8402f' : '#1d2430'; ctx.textAlign = 'right'; ctx.fillText(text, x + w - 6, y + 10);
   };
-  sec('活性', y0 + g.actTitle);
+  sec(t18('活性', 'Potency'), y0 + g.actTitle);
   [...c.act, ...c.derived].forEach((a, k) => row(a.name, a.text, y0 + g.actY + k * g.rowH, x0 + g.pad, W - 2 * g.pad, a.bg));
-  sec('性质', y0 + g.propTitle);
+  sec(t18('性质', 'Properties'), y0 + g.propTitle);
   c.props.forEach((p, k) => row(p.name, p.text, y0 + g.propY + k * g.rowH, x0 + g.pad, 160, null, p.bad));
   if (c.radar){ const ri = await svgToImage(c.radar); ctx.drawImage(ri, x0 + W - g.pad - 150, y0 + g.propY, 150, 150); }
   ctx.fillStyle = '#fafbfc'; rrect(ctx, x0 + g.pad, y0 + g.noteY, W - 2 * g.pad, g.noteH, 8); ctx.fill(); ctx.strokeStyle = '#eef0f3'; ctx.stroke();
   ctx.textAlign = 'left'; ctx.font = `12.5px ${CFONT}`; ctx.fillStyle = c.note ? '#1d2430' : '#a0a6b0';
-  wrapLines(ctx, c.note || '备注：', W - 2 * g.pad - 16).slice(0, 3).forEach((l, k) => ctx.fillText(l, x0 + g.pad + 8, y0 + g.noteY + 13 + k * 19));
+  wrapLines(ctx, c.note || t18('备注：', 'Notes:'), W - 2 * g.pad - 16).slice(0, 3).forEach((l, k) => ctx.fillText(l, x0 + g.pad + 8, y0 + g.noteY + 13 + k * 19));
   return g.H;
 }
 async function exportCardsPng(){
-  const C = cardModel(); if (!C.length) return toast('还没有选化合物');
+  const C = cardModel(); if (!C.length) return toast(t18('还没有选化合物', 'No compounds selected'));
   const per = Math.min(3, C.length), gap = 24, pad = 28, sc = 2, title = $('title').value.trim();
   const titleH = title ? 44 : 0, noteH = S.sourceNote ? 30 : 0;
   const rows = []; for (let k = 0; k < C.length; k += per) rows.push(C.slice(k, k + per));
@@ -1733,10 +1910,10 @@ async function exportCardsPng(){
   await saveFile(fname('png'), blob);
 }
 async function exportCardsPptx(){
-  const C = cardModel(); if (!C.length) return toast('还没有选化合物');
+  const C = cardModel(); if (!C.length) return toast(t18('还没有选化合物', 'No compounds selected'));
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';
   const SW = 13.33, SH = 7.5, Mg = 0.4, top = 1.0, per = S.cards.perSlide || 2, gapIn = 0.35;
-  const title = $('title').value.trim() || '重点化合物';
+  const title = $('title').value.trim() || defaultTitleFor('cards');
   for (let k = 0; k < C.length; k += per){
     const group = C.slice(k, k + per);
     const slide = pptx.addSlide();
@@ -1756,14 +1933,14 @@ async function exportCardsPptx(){
       slide.addText(head, {x: X(g.pad), y: Y(g.head - 2), w: Wd(CARD_W - 2 * g.pad), h: Wd(28), margin: 0, valign: 'middle', fontFace: 'Arial'});
       slide.addImage({data: await svgToPng(c.svg, 328, 210, 3), x: X((CARD_W - 328) / 2), y: Y(g.svgY), w: Wd(328), h: Wd(210)});
       const secTitle = (t, y) => slide.addText(t, {x: X(g.pad), y: Y(y), w: Wd(120), h: Wd(18), fontSize: fs(12), bold: true, color: '6B7380', margin: 0, fontFace: 'Arial'});
-      secTitle('活性', g.actTitle);
+      secTitle(t18('活性', 'Potency'), g.actTitle);
       const actRows = [...c.act, ...c.derived].map(a => [{text: a.name, options: {color: '6B7380', align: 'left'}}, {text: a.text, options: {bold: true, align: 'right', fill: a.bg ? {color: a.bg.slice(1)} : undefined}}]);
       if (actRows.length) slide.addTable(actRows, {x: X(g.pad), y: Y(g.actY), w: Wd(CARD_W - 2 * g.pad), colW: [Wd(CARD_W - 2 * g.pad) * 0.68, Wd(CARD_W - 2 * g.pad) * 0.32], rowH: Wd(g.rowH), fontSize: fs(12), fontFace: 'Arial', border: {type: 'none'}, margin: 0.02});
-      secTitle('性质', g.propTitle);
+      secTitle(t18('性质', 'Properties'), g.propTitle);
       const propRows = c.props.map(p => [{text: p.name, options: {color: '6B7380', align: 'left'}}, {text: p.text, options: {bold: true, align: 'right', color: p.bad ? 'C8402F' : '1D2430'}}]);
       if (propRows.length) slide.addTable(propRows, {x: X(g.pad), y: Y(g.propY), w: Wd(160), colW: [Wd(160) * 0.55, Wd(160) * 0.45], rowH: Wd(g.rowH), fontSize: fs(12), fontFace: 'Arial', border: {type: 'none'}, margin: 0.02});
       if (c.radar) slide.addImage({data: await svgToPng(c.radar, 150, 150, 3), x: X(CARD_W - g.pad - 150), y: Y(g.propY), w: Wd(150), h: Wd(150)});
-      slide.addText(c.note || '备注：', {x: X(g.pad), y: Y(g.noteY), w: Wd(CARD_W - 2 * g.pad), h: Wd(g.noteH), fontSize: fs(12), color: c.note ? '1D2430' : 'A0A6B0', fill: {color: 'FAFBFC'}, line: {color: 'EEF0F3', width: 0.75}, valign: 'top', margin: 4, fontFace: 'Arial'});
+      slide.addText(c.note || t18('备注：', 'Notes:'), {x: X(g.pad), y: Y(g.noteY), w: Wd(CARD_W - 2 * g.pad), h: Wd(g.noteH), fontSize: fs(12), color: c.note ? '1D2430' : 'A0A6B0', fill: {color: 'FAFBFC'}, line: {color: 'EEF0F3', width: 0.75}, valign: 'top', margin: 4, fontFace: 'Arial'});
       x0 += Wd(CARD_W) + gapIn;
     }
     if (S.sourceNote) slide.addText(S.sourceNote, {x: Mg, y: SH - 0.4, w: SW - 2 * Mg - 1.4, h: 0.3, fontSize: 8, color: '6B7380'});
@@ -1782,7 +1959,7 @@ $('btnPng').onclick = () => busy('btnPng', ({route: exportRoutePng, scatter: exp
 S.cmp = {ids: [], init: false, thr: {}};
 (() => {
   const cb = document.querySelector('#viewTabs button[data-v=compare]'), prev = cb.onclick;
-  cb.onclick = () => { if (['SAR 表', '先导化合物演变路线', '活性 vs 性质', '重点化合物'].includes($('title').value)) $('title').value = '系列对比'; prev(); };
+  cb.onclick = () => { if (isDefaultViewTitle($('title').value)) $('title').value = defaultTitleFor('compare'); prev(); };
 })();
 const _rerender3 = rerender;
 rerender = function(){ if (S.result && S.view === 'compare') return renderCompare(); return _rerender3(); };
@@ -1839,18 +2016,18 @@ function cmpRows(){
   dcols.forEach(c => {
     const adme = ADME_RE.test(c.name);
     const t0 = adme ? defaultThr(c.name) : null;
-    rows.push({key: 'd:' + c.idx, label: c.name.replace(/selectivity/i, '选择性'), group: adme ? 'ADME' : '活性', dir: t0 ? (t0.dir === 'range' ? 'none' : t0.dir) : c.dir, thr0: t0, kind: /logd/i.test(c.name) ? 'diff' : 'fold', col: c,
+    rows.push({key: 'd:' + c.idx, label: LANG === 'zh' ? c.name.replace(/selectivity/i, '选择性') : c.name, groupKey: adme ? 'adme' : 'act', group: adme ? 'ADME' : t18('活性', 'Potency'), dir: t0 ? (t0.dir === 'range' ? 'none' : t0.dir) : c.dir, thr0: t0, kind: /logd/i.test(c.name) ? 'diff' : 'fold', col: c,
       get: r => { const p = parseNum(r.raw[c.idx]); return {text: r.raw[c.idx] || '—', v: p ? p.v : null}; }});
   });
   const pc = primaryCol(), pp = pc ? potencyP(pc) : null;
   if (pp){
     const pv = r => { const v = numVal(r, pc); return v && v > 0 ? pp.off - Math.log10(v) : null; };
-    rows.push({key: 'lipe', label: `LipE（${pp.label}）`, group: '活性', dir: 'high', thr0: {dir: 'high', good: 5, bad: 3}, kind: 'diff', get: r => { const p = pv(r); const v = p == null || !r.desc ? null : p - r.desc.CrippenClogP; return {text: v == null ? '—' : v.toFixed(2), v}; }});
+    rows.push({key: 'lipe', label: t18(`LipE（${pp.label}）`, `LipE (${pp.label})`), groupKey: 'act', group: t18('活性', 'Potency'), dir: 'high', thr0: {dir: 'high', good: 5, bad: 3}, kind: 'diff', get: r => { const p = pv(r); const v = p == null || !r.desc ? null : p - r.desc.CrippenClogP; return {text: v == null ? '—' : v.toFixed(2), v}; }});
   }
-  LIMITS.forEach(L => rows.push({key: 'p:' + L.k, label: L.label, group: '理化（计算）', dir: PROP_THR[L.k].dir === 'range' ? 'none' : PROP_THR[L.k].dir, thr0: PROP_THR[L.k], kind: 'diff',
+  LIMITS.forEach(L => rows.push({key: 'p:' + L.k, label: L.label, groupKey: 'prop', group: t18('理化（计算）', 'PhysChem (calc.)'), dir: PROP_THR[L.k].dir === 'range' ? 'none' : PROP_THR[L.k].dir, thr0: PROP_THR[L.k], kind: 'diff',
     get: r => { const v = r.desc ? L.get(r.desc) : null; return {text: v == null ? '—' : L.fmt(v), v}; }}));
-  const order = {'活性': 0, 'ADME': 1, '理化（计算）': 2};
-  return rows.sort((a, b) => order[a.group] - order[b.group]);
+  const order = {act: 0, adme: 1, prop: 2};
+  return rows.sort((a, b) => order[a.groupKey] - order[b.groupKey]);
 }
 function deltaText(row, v, ref){
   if (v == null || ref == null) return null;
@@ -1897,7 +2074,7 @@ function cmpModel(){
     });
   });
   // radar axes: rows with scores for >= 2 compounds; prefer ADME, then activity, then a few props
-  const pri = r => r.group === 'ADME' ? 0 : r.group === '活性' ? 1 : (['cLogP', 'MW', 'TPSA'].includes(r.label) ? 2 : 9);
+  const pri = r => r.groupKey === 'adme' ? 0 : r.groupKey === 'act' ? 1 : (['cLogP', 'MW', 'TPSA'].includes(r.label) ? 2 : 9);
   const axes = rows.map((row, i) => ({row, i})).filter(({i}) => cells[i].filter(c => c.score != null).length >= 2 && pri(rows[i]) < 9)
     .sort((a, b) => pri(a.row) - pri(b.row)).slice(0, 8);
   return {recs, rows, cells, axes};
@@ -1920,25 +2097,25 @@ function cmpRadarSvg(M, size){
     g += `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${col}" fill-opacity="0.10" stroke="${col}" stroke-width="2"/>`;
     pts.forEach(p => g += `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="${col}"/>`);
   });
-  g += `<text x="${cx}" y="${size + 4}" font-size="10.5" fill="#8a929e" text-anchor="middle">外圈 = 更理想（按阈值或系列内相对值换算）</text>`;
+  g += `<text x="${cx}" y="${size + 4}" font-size="10.5" fill="#8a929e" text-anchor="middle">${t18('外圈 = 更理想（按阈值或系列内相对值换算）', 'Outer ring = more favorable (scaled by threshold or series range)')}</text>`;
   return g + `</svg>`;
 }
 function renderCompare(){
   const R = S.result, M = cmpModel(), inSet = new Set(S.cmp.ids);
-  let h = `<div class="route-bar"><span style="color:var(--muted)">对比：</span>`;
-  M.recs.forEach((r, k) => h += `<span class="chip"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CMP_COLORS[k % 6]};margin-right:3px"></i>${esc(r.id)}${k === 0 ? ' <small style="color:var(--muted)">参照</small>' : ''}<button data-act="left" data-k="${k}" ${k === 0 ? 'disabled' : ''} title="前移（第一个是参照）">‹</button><button data-act="right" data-k="${k}" ${k === M.recs.length - 1 ? 'disabled' : ''}>›</button><button data-act="del" data-k="${k}">✕</button></span>`);
-  h += `<select id="cmpAdd"><option value="">＋ 添加化合物</option>${R.valid.filter(r => !inSet.has(r.i)).map(r => `<option value="${r.i}">${esc(r.id)}</option>`).join('')}</select>
-    <button id="cmpAll" ${R.valid.length <= 8 ? '' : 'disabled'} title="最多 8 个">全部</button></div>
-    <div class="hint" style="margin:-4px 0 10px">第一个化合物是参照，其他格子里的 ↑↓ 是相对参照的变化（绿 = 变好）。ADME 和理化性质按参考阈值标 绿 / 黄 / 红，阈值可以在下面改。</div>`;
-  if (M.recs.length < 2){ out(h + '<div class="empty">至少选 2 个化合物来对比。</div>'); bindCmp(); return; }
-  h += `<div class="tablewrap" style="max-height:none"><table class="sar cmp"><thead><tr><th style="text-align:left;min-width:150px">参数</th>`;
-  M.recs.forEach((r, k) => h += `<th style="min-width:118px;cursor:default"><div style="display:flex;align-items:center;justify-content:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${CMP_COLORS[k % 6]}"></i>${esc(r.id)}${k === 0 ? '<small style="color:var(--muted);font-weight:400">（参照）</small>' : ''}</div><div style="font-weight:400">${cmpSvg(r)}</div></th>`);
+  let h = `<div class="route-bar"><span style="color:var(--muted)">${t18('对比：', 'Compare:')}</span>`;
+  M.recs.forEach((r, k) => h += `<span class="chip"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CMP_COLORS[k % 6]};margin-right:3px"></i>${esc(r.id)}${k === 0 ? ` <small style="color:var(--muted)">${t18('参照', 'Ref')}</small>` : ''}<button data-act="left" data-k="${k}" ${k === 0 ? 'disabled' : ''} title="${t18('前移（第一个是参照）', 'Move left (first is Ref)')}">‹</button><button data-act="right" data-k="${k}" ${k === M.recs.length - 1 ? 'disabled' : ''}>›</button><button data-act="del" data-k="${k}">✕</button></span>`);
+  h += `<select id="cmpAdd"><option value="">${t18('＋ 添加化合物', '+ Add compound')}</option>${R.valid.filter(r => !inSet.has(r.i)).map(r => `<option value="${r.i}">${esc(r.id)}</option>`).join('')}</select>
+    <button id="cmpAll" ${R.valid.length <= 8 ? '' : 'disabled'} title="${t18('最多 8 个', 'Up to 8 compounds')}">${t18('全部', 'All')}</button></div>
+    <div class="hint" style="margin:-4px 0 10px">${t18('第一个化合物是参照，其他格子里的 ↑↓ 是相对参照的变化（绿 = 变好）。ADME 和理化性质按参考阈值标 绿 / 黄 / 红，阈值可以在下面改。', 'The first compound is the reference; ↑↓ show changes vs. reference (green = improved). ADME & physchem cells use traffic-light thresholds (editable below).')}</div>`;
+  if (M.recs.length < 2){ out(h + `<div class="empty">${t18('至少选 2 个化合物来对比。', 'Select at least 2 compounds to compare.')}</div>`); bindCmp(); return; }
+  h += `<div class="tablewrap" style="max-height:none"><table class="sar cmp"><thead><tr><th style="text-align:left;min-width:150px">${t18('参数', 'Parameter')}</th>`;
+  M.recs.forEach((r, k) => h += `<th style="min-width:118px;cursor:default"><div style="display:flex;align-items:center;justify-content:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${CMP_COLORS[k % 6]}"></i>${esc(r.id)}${k === 0 ? `<small style="color:var(--muted);font-weight:400">${t18('（参照）', ' (Ref)')}</small>` : ''}</div><div style="font-weight:400">${cmpSvg(r)}</div></th>`);
   h += `</tr></thead><tbody>`;
   let lastG = null;
   M.rows.forEach((row, i) => {
     if (row.group !== lastG){ h += `<tr><td colspan="${M.recs.length + 1}" style="text-align:left;background:#f7f8fa;font-weight:600;color:var(--muted);font-size:12px">${row.group}</td></tr>`; lastG = row.group; }
     const t = thrFor(row);
-    const tdesc = !t ? '' : t.dir === 'range' ? `${t.good[0]}–${t.good[1]}` : (t.dir === 'low' ? `≤${t.good} 好 / ≥${t.bad} 差` : `≥${t.good} 好 / ≤${t.bad} 差`);
+    const tdesc = !t ? '' : t.dir === 'range' ? `${t.good[0]}–${t.good[1]}` : (t.dir === 'low' ? t18(`≤${t.good} 好 / ≥${t.bad} 差`, `≤${t.good} good / ≥${t.bad} poor`) : t18(`≥${t.good} 好 / ≤${t.bad} 差`, `≥${t.good} good / ≤${t.bad} poor`));
     h += `<tr><td style="text-align:left"><div>${esc(row.label)}</div>${tdesc ? `<div style="font-size:11px;color:var(--muted)">${esc(tdesc)}</div>` : ''}</td>`;
     M.cells[i].forEach(c => h += `<td class="num" style="${c.bg ? 'background:' + c.bg : ''}"><b>${esc(c.text)}</b>${c.delta ? ` <span class="${c.delta.c}" style="font-size:11.5px">${esc(c.delta.t)}</span>` : ''}</td>`);
     h += `</tr>`;
@@ -1948,9 +2125,9 @@ function renderCompare(){
   if (radar) h += `<div style="display:flex;justify-content:center;margin-top:14px">${radar}</div>`;
   // thresholds editor
   const tr = M.rows.filter(r => thrFor(r) && thrFor(r).dir !== 'range');
-  h += `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--accent)">阈值设置（参考值，可按你们项目改）</summary><div style="display:grid;grid-template-columns:1fr 70px 90px 90px;gap:6px 8px;align-items:center;margin-top:8px;font-size:12.5px">
-    <b>参数</b><b>方向</b><b>好</b><b>差</b>${tr.map(r => { const t = thrFor(r); return `<span>${esc(r.label)}</span><span>${t.dir === 'low' ? '越低越好' : '越高越好'}</span><input type="number" step="any" data-k="${esc(r.key)}" data-f="good" value="${t.good}"><input type="number" step="any" data-k="${esc(r.key)}" data-f="bad" value="${t.bad}">`; }).join('')}
-    </div><div class="hint">默认值：微粒体 CLint（µL/min/mg）≤10 好 / ≥50 差；按 mL/min/kg 给的，人 ≤20 / ≥100、大鼠 ≤55 / ≥250；efflux ratio ≤2 / ≥5；溶解度 ≥60 / ≤10 µg/mL；游离分数 ≥10% / ≤1%；LogD 1–3。这些只是常见经验值，不同项目差别很大。</div></details>`;
+  h += `<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--accent)">${t18('阈值设置（参考值，可按你们项目改）', 'Threshold Settings (heuristics, customizable per project)')}</summary><div style="display:grid;grid-template-columns:1fr 90px 90px 90px;gap:6px 8px;align-items:center;margin-top:8px;font-size:12.5px">
+    <b>${t18('参数', 'Parameter')}</b><b>${t18('方向', 'Direction')}</b><b>${t18('好', 'Good')}</b><b>${t18('差', 'Poor')}</b>${tr.map(r => { const t = thrFor(r); return `<span>${esc(r.label)}</span><span>${t.dir === 'low' ? t18('越低越好', 'Lower better') : t18('越高越好', 'Higher better')}</span><input type="number" step="any" data-k="${esc(r.key)}" data-f="good" value="${t.good}"><input type="number" step="any" data-k="${esc(r.key)}" data-f="bad" value="${t.bad}">`; }).join('')}
+    </div><div class="hint">${t18('默认值：微粒体 CLint（µL/min/mg）≤10 好 / ≥50 差；按 mL/min/kg 给的，人 ≤20 / ≥100、大鼠 ≤55 / ≥250；efflux ratio ≤2 / ≥5；溶解度 ≥60 / ≤10 µg/mL；游离分数 ≥10% / ≤1%；LogD 1–3。这些只是常见经验值，不同项目差别很大。', 'Defaults: Microsomal CLint (µL/min/mg) ≤10 good / ≥50 poor; scaled (mL/min/kg) human ≤20/≥100, rat ≤55/≥250; efflux ratio ≤2/≥5; solubility ≥60/≤10 µg/mL; fu ≥10%/≤1%; LogD 1–3. Adjust for your program.')}</div></details>`;
   if (S.sourceNote) h += `<div class="legend" style="margin-top:8px">${esc(S.sourceNote)}</div>`;
   out(h); bindCmp();
   ['btnPptx','btnPng'].forEach(id => $(id).disabled = false);
@@ -1973,9 +2150,9 @@ function bindCmp(){
 }
 /* ---- exports ---- */
 async function exportCmpPptx(){
-  const M = cmpModel(); if (M.recs.length < 2) return toast('至少选 2 个化合物');
+  const M = cmpModel(); if (M.recs.length < 2) return toast(t18('至少选 2 个化合物', 'Select at least 2 compounds'));
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';
-  const SW = 13.33, SH = 7.5, Mg = 0.4, title = $('title').value.trim() || '系列对比';
+  const SW = 13.33, SH = 7.5, Mg = 0.4, title = $('title').value.trim() || defaultTitleFor('compare');
   const nC = M.recs.length, radar = cmpRadarSvg(M, 440);
   const radarW = radar ? 3.3 : 0;
   const tableW = SW - 2 * Mg - (radar ? radarW + 0.2 : 0);
@@ -1986,7 +2163,7 @@ async function exportCmpPptx(){
   const fs = rowH < 0.24 ? 8 : 9.5;
   const slide = pptx.addSlide();
   slide.addText(title, {x: Mg, y: 0.25, w: SW - 2 * Mg, h: 0.55, fontSize: 22, bold: true, color: '1D2430', fontFace: 'Arial'});
-  const head = [{text: '参数', options: {bold: true, align: 'left', fill: {color: 'F3F5F8'}}}, ...M.recs.map((r, k) => ({text: r.id + (k === 0 ? '（参照）' : ''), options: {bold: true, align: 'center', fill: {color: 'F3F5F8'}, color: CMP_COLORS[k % 6].slice(1)}}))];
+  const head = [{text: t18('参数', 'Parameter'), options: {bold: true, align: 'left', fill: {color: 'F3F5F8'}}}, ...M.recs.map((r, k) => ({text: r.id + (k === 0 ? t18('（参照）', ' (Ref)') : ''), options: {bold: true, align: 'center', fill: {color: 'F3F5F8'}, color: CMP_COLORS[k % 6].slice(1)}}))];
   const imgRow = [{text: '', options: {}}, ...M.recs.map(() => ({text: '', options: {}}))];
   const body = []; let lastG = null; const rowHs = [0.3, structH];
   M.rows.forEach((row, i) => {
@@ -2007,7 +2184,7 @@ async function exportCmpPptx(){
   await saveFile(fname('pptx'), blob);
 }
 async function exportCmpPng(){
-  const M = cmpModel(); if (M.recs.length < 2) return toast('至少选 2 个化合物');
+  const M = cmpModel(); if (M.recs.length < 2) return toast(t18('至少选 2 个化合物', 'Select at least 2 compounds'));
   const sc = 2, pad = 28, labelW = 190, colW = 170, headH = 30, structH = 140, rowH = 36, gH = 26;
   const title = $('title').value.trim(), titleH = title ? 44 : 0;
   const groups = new Set(M.rows.map(r => r.group)).size;
@@ -2020,11 +2197,11 @@ async function exportCmpPng(){
   if (title){ ctx.fillStyle = '#1d2430'; ctx.font = `600 20px ${CFONT}`; ctx.textAlign = 'left'; ctx.fillText(title, pad, pad + 14); }
   const x0 = pad; let y = pad + titleH;
   ctx.fillStyle = '#f3f5f8'; ctx.fillRect(x0, y, tableW, headH + structH);
-  ctx.font = `600 12.5px ${CFONT}`; ctx.fillStyle = '#1d2430'; ctx.textAlign = 'left'; ctx.fillText('参数', x0 + 10, y + headH / 2);
+  ctx.font = `600 12.5px ${CFONT}`; ctx.fillStyle = '#1d2430'; ctx.textAlign = 'left'; ctx.fillText(t18('参数', 'Parameter'), x0 + 10, y + headH / 2);
   for (let k = 0; k < M.recs.length; k++){
     const cx = x0 + labelW + k * colW;
     ctx.fillStyle = CMP_COLORS[k % 6]; ctx.beginPath(); ctx.arc(cx + 14, y + headH / 2, 5, 0, 7); ctx.fill();
-    ctx.fillStyle = '#1d2430'; ctx.textAlign = 'left'; ctx.font = `600 12.5px ${CFONT}`; ctx.fillText(M.recs[k].id + (k === 0 ? '（参照）' : ''), cx + 24, y + headH / 2, colW - 30);
+    ctx.fillStyle = '#1d2430'; ctx.textAlign = 'left'; ctx.font = `600 12.5px ${CFONT}`; ctx.fillText(M.recs[k].id + (k === 0 ? t18('（参照）', ' (Ref)') : ''), cx + 24, y + headH / 2, colW - 30);
     const img = await svgToImage(cmpSvg(M.recs[k])); ctx.fillStyle = '#fff'; ctx.fillRect(cx + 4, y + headH, colW - 8, structH - 4); ctx.drawImage(img, cx + (colW - 160) / 2, y + headH + 4, 160, 112);
   }
   y += headH + structH;
@@ -2071,8 +2248,14 @@ async function chGet(path, params){
 function chNetErr(e){
   console.warn(e);
   const inClaude = /claude\.ai|claudeusercontent|anthropic/.test(location.host) || location.protocol === 'blob:';
-  if (inClaude) return chMsg('Claude 里的这个页面不允许访问外部网站，没法连 ChEMBL。请用 GitHub Pages 版：<a href="https://yangsong0626.github.io/chemva/" target="_blank">yangsong0626.github.io/chemva</a>', 'warn');
-  chMsg(`连不上 ChEMBL（${esc(e.message || e)}）。ChEMBL 偶尔会慢或维护，稍后再试。`, 'warn');
+  if (inClaude) return chMsg(t18(
+    'Claude 里的这个页面不允许访问外部网站，没法连 ChEMBL。请用 GitHub Pages 版：<a href="https://yangsong0626.github.io/chemva/" target="_blank">yangsong0626.github.io/chemva</a>',
+    'External network requests are disabled inside Claude. Open the GitHub Pages version to query ChEMBL: <a href="https://yangsong0626.github.io/chemva/" target="_blank">yangsong0626.github.io/chemva</a>'
+  ), 'warn');
+  chMsg(t18(
+    `连不上 ChEMBL（${esc(e.message || e)}）。ChEMBL 偶尔会慢或维护，稍后再试。`,
+    `Could not reach ChEMBL (${esc(e.message || e)}). ChEMBL may be slow or under maintenance — please try again shortly.`
+  ), 'warn');
 }
 const SYS_NAMES = {'Liver microsomes': 'Microsomal', 'Hepatocyte': 'Hepatocyte', 'Plasma': '', 'ADMET': '', 'Unchecked': '', 'No relevant target': '', 'Homo sapiens': 'human', 'Rattus norvegicus': 'rat', 'Mus musculus': 'mouse', 'Canis lupus familiaris': 'dog', 'Macaca fascicularis': 'cyno'};
 function shortTarget(name, org){
@@ -2121,19 +2304,19 @@ async function chUsePrebuilt(entry){
 
 async function chSearch(){
   const q = $('chQ').value.trim(); if (!q || CH.busy) return;
-  CH.busy = true; chMsg('<span class="loading"></span>搜索靶点…'); $('chList').innerHTML = '';
+  CH.busy = true; chMsg(`<span class="loading"></span>${t18('搜索靶点…', 'Searching targets…')}`); $('chList').innerHTML = '';
   try {
     const idx = await preIndex(), hits = preMatch(idx, q);
     if (hits.length){
       chMsg('');
-      $('chList').innerHTML = `<div class="chhead">预生成索引（${esc(idx.built)} 更新，秒开）</div>` + hits.slice(0, 8).map((t, k) =>
-        `<button class="chitem pre" data-k="${k}"><b>${esc(t.gene)}　${esc(t.pref)}</b><span>${esc(t.id)} · ${t.nMols.toLocaleString()} 个化合物 · ${t.nSeries} 个系列</span></button>`).join('')
-        + `<div class="chhead">或者实时查 ChEMBL</div><div id="chLive"><button class="chitem" id="chLiveGo"><b>搜索 ChEMBL 全部靶点</b><span>没有预生成的靶点走这条，慢一些</span></button></div>`;
+      $('chList').innerHTML = `<div class="chhead">${t18(`预生成索引（${esc(idx.built)} 更新，秒开）`, `Pre-built index (updated ${esc(idx.built)}, instant)`)}</div>` + hits.slice(0, 8).map((t, k) =>
+        `<button class="chitem pre" data-k="${k}"><b>${esc(t.gene)}　${esc(t.pref)}</b><span>${esc(t.id)} · ${t18(`${t.nMols.toLocaleString()} 个化合物 · ${t.nSeries} 个系列`, `${t.nMols.toLocaleString()} compounds · ${t.nSeries} series`)}</span></button>`).join('')
+        + `<div class="chhead">${t18('或者实时查 ChEMBL', 'Or search live ChEMBL')}</div><div id="chLive"><button class="chitem" id="chLiveGo"><b>${t18('搜索 ChEMBL 全部靶点', 'Search all ChEMBL targets')}</b><span>${t18('没有预生成的靶点走这条，慢一些', 'Use for targets not in the pre-built index (slower)')}</span></button></div>`;
       $('chList').querySelectorAll('.chitem.pre').forEach(b2 => b2.onclick = async () => {
         if (CH.busy) return; CH.busy = true;
-        chMsg('<span class="loading"></span>载入…'); $('chList').innerHTML = '';
+        chMsg(`<span class="loading"></span>${t18('载入…', 'Loading…')}`); $('chList').innerHTML = '';
         try { await chUsePrebuilt(hits[+b2.dataset.k]); }
-        catch(e){ CH.busy = false; chMsg('预生成索引读不到，改走实时查询。', 'warn'); return chSearchLive(q); }
+        catch(e){ CH.busy = false; chMsg(t18('预生成索引读不到，改走实时查询。', 'Pre-built index unavailable; falling back to live ChEMBL query.'), 'warn'); return chSearchLive(q); }
         finally { CH.busy = false; }
       });
       $('chLiveGo').onclick = () => { CH.busy = false; chSearchLive(q); };
@@ -2143,13 +2326,13 @@ async function chSearch(){
   } catch(e){ chNetErr(e); } finally { CH.busy = false; }
 }
 async function chSearchLive(q, inner){
-  if (!inner){ if (CH.busy) return; CH.busy = true; chMsg('<span class="loading"></span>搜索靶点…'); $('chList').innerHTML = ''; }
+  if (!inner){ if (CH.busy) return; CH.busy = true; chMsg(`<span class="loading"></span>${t18('搜索靶点…', 'Searching targets…')}`); $('chList').innerHTML = ''; }
   try {
     const js = await chGet('target/search.json', {q, limit: 25, only: 'target_chembl_id,pref_name,organism,target_type'});
     CH.targets = (js.targets || []).filter(t => t.target_type && /SINGLE PROTEIN|PROTEIN COMPLEX|PROTEIN FAMILY|SELECTIVITY GROUP|PROTEIN-PROTEIN/.test(t.target_type));
-    if (!CH.targets.length){ chMsg('没找到匹配的蛋白靶点，换个写法试试（基因名如 JAK1、BTK，或 UniProt 名）。', 'warn'); return; }
+    if (!CH.targets.length){ chMsg(t18('没找到匹配的蛋白靶点，换个写法试试（基因名如 JAK1、BTK，或 UniProt 名）。', 'No matching protein targets found. Try a gene symbol (e.g., JAK1, BTK) or UniProt name.'), 'warn'); return; }
     chMsg('');
-    $('chList').innerHTML = `<div class="chhead">选择靶点</div>` + CH.targets.slice(0, 12).map((t, k) => `
+    $('chList').innerHTML = `<div class="chhead">${t18('选择靶点', 'Select Target')}</div>` + CH.targets.slice(0, 12).map((t, k) => `
       <button class="chitem" data-k="${k}"><b>${esc(t.pref_name)}</b><span>${esc(t.target_chembl_id)} · ${esc(t.organism || '')} · ${esc((t.target_type || '').toLowerCase())}</span></button>`).join('');
     $('chList').querySelectorAll('.chitem').forEach(b => b.onclick = () => chPickTarget(CH.targets[+b.dataset.k]));
   } catch(e){ chNetErr(e); } finally { if (!inner) CH.busy = false; }
@@ -2164,14 +2347,17 @@ async function chPickTarget(t){
     if (hit){ try { await chUsePrebuilt(hit); return; } catch(e){ console.warn('prebuilt failed, going live', e); } }
     const only = 'molecule_chembl_id,document_chembl_id,document_year,document_journal,standard_type,pchembl_value';
     const q = {target_chembl_id: t.target_chembl_id, pchembl_value__isnull: 'false', limit: 1000, only};
-    chMsg(`<span class="loading"></span>读取 ${esc(t.pref_name)} 的活性数据…`);
+    chMsg(`<span class="loading"></span>${t18(`读取 ${esc(t.pref_name)} 的活性数据…`, `Fetching ${esc(t.pref_name)} activities…`)}`);
     const first = await chGet('activity.json', q);
     const total = first.page_meta ? first.page_meta.total_count : (first.activities || []).length;
     CH.acts.push(...(first.activities || []));
     const want = Math.min(total, MAX), offsets = [];
     for (let off = 1000; off < want; off += 1000) offsets.push(off);
     let done = CH.acts.length;
-    const upd = () => chMsg(`<span class="loading"></span>读取 ${esc(t.pref_name)} 的活性数据… ${done} / ${want}${total > MAX ? `（共 ${total} 条，只读前 ${MAX}）` : ''}`);
+    const upd = () => chMsg(`<span class="loading"></span>${t18(
+      `读取 ${esc(t.pref_name)} 的活性数据… ${done} / ${want}${total > MAX ? `（共 ${total} 条，只读前 ${MAX}）` : ''}`,
+      `Fetching ${esc(t.pref_name)} activities… ${done} / ${want}${total > MAX ? ` (${total} total, capped at ${MAX})` : ''}`
+    )}`);
     upd();
     const by = new Map();
     const group = acts => acts.forEach(a => {
@@ -2196,7 +2382,7 @@ async function chPickTarget(t){
       }
     };
     await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
-    if (!CH.acts.length){ chMsg('这个靶点在 ChEMBL 里没有可用的定量活性数据（pChEMBL）。', 'warn'); return; }
+    if (!CH.acts.length){ chMsg(t18('这个靶点在 ChEMBL 里没有可用的定量活性数据（pChEMBL）。', 'No quantitative potency records (pChEMBL) found for this target in ChEMBL.'), 'warn'); return; }
     regroup();
     const capped = total && total > CH.acts.length;
     // titles for the top documents
@@ -2213,11 +2399,17 @@ async function chPickTarget(t){
 }
 function chRenderDocs(capped, total, pre, partial){
   const t = CH.target;
-  if (pre) chMsg(`${esc(t.pref_name)}：${pre.nMols.toLocaleString()} 个化合物，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。点一篇载入 —— 这一篇的数据会实时从 ChEMBL 取。<span style="color:var(--muted)">（列表来自 ${esc(pre.built)} 的预生成索引）</span>`);
-  else chMsg(`${esc(t.pref_name)}：${CH.acts.length} 条活性记录${capped ? `（共 ${total} 条，只读了前 ${CH.acts.length} 条）` : ''}，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。${partial ? '<b>还在继续读，列表会补全</b>' : '点一篇载入。'}`);
-  const sortSel = `<select id="chSort"><option value="n">按化合物数</option><option value="year">按年份（新→旧）</option><option value="p">按最高 pChEMBL</option></select>`;
-  const kindSel = `<select id="chKind"><option value="all">论文 + 专利</option><option value="paper">只看论文</option><option value="patent">只看专利</option></select>`;
-  const filt = `<input type="text" id="chFilter" placeholder="筛选：标题 / 作者 / 期刊" style="flex:1;min-width:120px">`;
+  if (pre) chMsg(t18(
+    `${esc(t.pref_name)}：${pre.nMols.toLocaleString()} 个化合物，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。点一篇载入 —— 这一篇的数据会实时从 ChEMBL 取。<span style="color:var(--muted)">（列表来自 ${esc(pre.built)} 的预生成索引）</span>`,
+    `${esc(t.pref_name)}: ${pre.nMols.toLocaleString()} compounds across ${CH.docs.length} papers/patents (≥5 cmpds). Click one to fetch its live ChEMBL data. <span style="color:var(--muted)">(Index built ${esc(pre.built)})</span>`
+  ));
+  else chMsg(t18(
+    `${esc(t.pref_name)}：${CH.acts.length} 条活性记录${capped ? `（共 ${total} 条，只读了前 ${CH.acts.length} 条）` : ''}，${CH.docs.length} 篇文献/专利有 ≥5 个化合物。${partial ? '<b>还在继续读，列表会补全</b>' : '点一篇载入。'}`,
+    `${esc(t.pref_name)}: ${CH.acts.length} activity records${capped ? ` (of ${total}, capped)` : ''}, ${CH.docs.length} papers/patents (≥5 cmpds). ${partial ? '<b>Still loading more…</b>' : 'Click one to load.'}`
+  ));
+  const sortSel = `<select id="chSort"><option value="n">${t18('按化合物数', 'Most compounds')}</option><option value="year">${t18('按年份（新→旧）', 'Newest first')}</option><option value="p">${t18('按最高 pChEMBL', 'Highest pChEMBL')}</option></select>`;
+  const kindSel = `<select id="chKind"><option value="all">${t18('论文 + 专利', 'Papers + Patents')}</option><option value="paper">${t18('只看论文', 'Papers only')}</option><option value="patent">${t18('只看专利', 'Patents only')}</option></select>`;
+  const filt = `<input type="text" id="chFilter" placeholder="${t18('筛选：标题 / 作者 / 期刊', 'Filter: title / author / journal')}" style="flex:1;min-width:120px">`;
   $('chList').innerHTML = `<div class="chhead" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${sortSel}${kindSel}${filt}</div><div id="chDocs"></div>`;
   const draw = () => {
     const f = ($('chFilter').value || '').toLowerCase(), s = $('chSort').value;
@@ -2229,11 +2421,11 @@ function chRenderDocs(capped, total, pre, partial){
       const types = Object.entries(d.types).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join(' / ');
       const isPat = d.doc_type === 'PATENT' || !d.journal;
       return `<button class="chitem" data-id="${esc(d.id)}"><b>${esc(d.title || d.id)}</b>
-        <span>${esc([d.journal || (isPat ? '专利' : ''), d.year, d.volume && d.first_page ? `${d.volume}, ${d.first_page}` : ''].filter(Boolean).join(' · '))}</span>
-        <span>${d.mols.size} 个化合物 · ${esc(types)} · pChEMBL ${pmin.toFixed(1)}–${pmax.toFixed(1)}</span></button>`;
-    }).join('') || '<div class="hint">没有匹配的文献。</div>';
+        <span>${esc([d.journal || (isPat ? t18('专利', 'Patent') : ''), d.year, d.volume && d.first_page ? `${d.volume}, ${d.first_page}` : ''].filter(Boolean).join(' · '))}</span>
+        <span>${t18(`${d.mols.size} 个化合物`, `${d.mols.size} cmpds`)} · ${esc(types)} · pChEMBL ${pmin.toFixed(1)}–${pmax.toFixed(1)}</span></button>`;
+    }).join('') || `<div class="hint">${t18('没有匹配的文献。', 'No matching documents.')}</div>`;
     $('chDocs').querySelectorAll('.chitem').forEach(b => {
-      if (partial){ b.disabled = true; b.style.opacity = .55; b.title = '还在读取，稍等'; }
+      if (partial){ b.disabled = true; b.style.opacity = .55; b.title = t18('还在读取，稍等', 'Still loading…'); }
       else b.onclick = () => chLoadDoc(CH.docs.find(d => d.id === b.dataset.id));
     });
   };
@@ -2253,7 +2445,7 @@ async function chLoadDoc(d){
     const acts = []; let next = null;
     const only = 'molecule_chembl_id,canonical_smiles,target_chembl_id,target_pref_name,target_organism,standard_type,standard_relation,standard_value,standard_units,pchembl_value,assay_type,assay_chembl_id,data_validity_comment';
     do {
-      chMsg(`<span class="loading"></span>载入 ${esc(d.id)} 的全部数据（活性 + ADME）… ${acts.length}`);
+      chMsg(`<span class="loading"></span>${t18(`载入 ${esc(d.id)} 的全部数据（活性 + ADME）… ${acts.length}`, `Loading ${esc(d.id)} data (potency + ADME)… ${acts.length}`)}`);
       const js = next ? await chGet(next) : await chGet('activity.json', {document_chembl_id: d.id, limit: 1000, only});
       acts.push(...(js.activities || [])); next = js.page_meta && js.page_meta.next;
     } while (next && acts.length < 20000);
@@ -2283,14 +2475,14 @@ async function chLoadDoc(d){
       if (rel) c.qual.set(a.molecule_chembl_id, rel);
     });
     const nMol = mols.size;
-    if (nMol < 2){ chMsg('这篇文献里能用的化合物太少。', 'warn'); return; }
+    if (nMol < 2){ chMsg(t18('这篇文献里能用的化合物太少。', 'Too few usable compounds in this document.'), 'warn'); return; }
     let list = [...cols.values()].map(c => ({...c, n: c.values.size})).filter(c => c.n >= Math.max(2, Math.ceil(nMol * 0.25)));
     // de-duplicate labels
     const seen = {}; list.forEach(c => { seen[c.label] = (seen[c.label] || 0) + 1; });
     list.sort((a, b) => (b.primary - a.primary) || ((a.kind === 'pot' ? 0 : 1) - (b.kind === 'pot' ? 0 : 1)) || (b.n - a.n));
     const pot = list.filter(c => c.kind === 'pot').slice(0, 7), adme = list.filter(c => c.kind === 'adme').slice(0, 6);
     list = [...pot, ...adme];
-    if (!list.length){ chMsg('这篇文献里没有覆盖足够化合物的数据列。', 'warn'); return; }
+    if (!list.length){ chMsg(t18('这篇文献里没有覆盖足够化合物的数据列。', 'No data columns with sufficient compound coverage in this document.'), 'warn'); return; }
     // rows: order by primary potency (best first) if present
     const prim = list.find(c => c.primary) || list[0];
     const agg = (c, m) => { const v = c.values.get(m); if (!v) return null; return c.kind === 'pot' ? Math.pow(10, v.map(x => Math.log10(x)).reduce((s, x) => s + x, 0) / v.length) : median(v); };
@@ -2300,10 +2492,16 @@ async function chLoadDoc(d){
     ids.forEach(m => lines.push([m, mols.get(m), ...list.map(c => { const v = agg(c, m); return v == null ? '' : (c.qual.get(m) || '') + fmtNum(v); })].join('\t')));
     const text = lines.join('\n');
     const cite = [d.authors ? d.authors.split(',')[0].trim() + ' et al.' : '', d.journal, d.year, d.volume && d.first_page ? `${d.volume}, ${d.first_page}` : ''].filter(Boolean).join(', ');
-    S.pendingSource = {text, note: `数据来源：ChEMBL（${d.id}${cite ? '：' + cite : ''}${d.doi ? '，doi:' + d.doi : ''}），CC BY-SA 3.0。活性列为 pChEMBL 换算的 nM（同一化合物多条记录取几何平均），ADME 列取中位数。`};
+    S.pendingSource = {text, note: t18(
+      `数据来源：ChEMBL（${d.id}${cite ? '：' + cite : ''}${d.doi ? '，doi:' + d.doi : ''}），CC BY-SA 3.0。活性列为 pChEMBL 换算的 nM（同一化合物多条记录取几何平均），ADME 列取中位数。`,
+      `Source: ChEMBL (${d.id}${cite ? ': ' + cite : ''}${d.doi ? ', doi:' + d.doi : ''}), CC BY-SA 3.0. Potency converted from pChEMBL to nM (geometric mean); ADME values are medians.`
+    )};
     $('input').value = text;
     $('title').value = (d.title ? d.title.replace(/\.$/, '') : d.id).slice(0, 80);
-    chMsg(`已载入 ${esc(d.id)}：${nMol} 个化合物，${pot.length} 列活性${adme.length ? `、${adme.length} 列 ADME` : '（这篇没有 ADME 数据）'}。${d.doi ? `<a href="https://doi.org/${esc(d.doi)}" target="_blank">原文</a> · ` : ''}<a href="https://www.ebi.ac.uk/chembl/explore/document/${esc(d.id)}" target="_blank">ChEMBL 页面</a> · <a href="#" id="chBack">← 回到文献列表</a>`);
+    chMsg(t18(
+      `已载入 ${esc(d.id)}：${nMol} 个化合物，${pot.length} 列活性${adme.length ? `、${adme.length} 列 ADME` : '（这篇没有 ADME 数据）'}。${d.doi ? `<a href="https://doi.org/${esc(d.doi)}" target="_blank">原文</a> · ` : ''}<a href="https://www.ebi.ac.uk/chembl/explore/document/${esc(d.id)}" target="_blank">ChEMBL 页面</a> · <a href="#" id="chBack">← 回到文献列表</a>`,
+      `Loaded ${esc(d.id)}: ${nMol} compounds, ${pot.length} potency col(s)${adme.length ? `, ${adme.length} ADME col(s)` : ' (no ADME)'}. ${d.doi ? `<a href="https://doi.org/${esc(d.doi)}" target="_blank">Paper</a> · ` : ''}<a href="https://www.ebi.ac.uk/chembl/explore/document/${esc(d.id)}" target="_blank">ChEMBL</a> · <a href="#" id="chBack">← Back to list</a>`
+    ));
     const back = $('chBack'); if (back) back.onclick = e => { e.preventDefault(); chRenderDocs(false, null, CH.pre); };
     $('chList').innerHTML = '';
     run();
@@ -2312,7 +2510,7 @@ async function chLoadDoc(d){
 /* deep links: #target-CHEMBL2835 opens a target, #doc-CHEMBL2385026 loads one series */
 async function chOpenTargetId(id){
   if (CH.busy) return;
-  chMsg('<span class="loading"></span>读取靶点…');
+  chMsg(`<span class="loading"></span>${t18('读取靶点…', 'Loading target…')}`);
   try {
     const js = await chGet(`target/${encodeURIComponent(id)}.json`, {});
     await chPickTarget({target_chembl_id: js.target_chembl_id || id, pref_name: js.pref_name || id, organism: js.organism, target_type: js.target_type});
@@ -2340,7 +2538,7 @@ $('chQ').onkeydown = e => { if (e.key === 'Enter') chSearch(); };
 S.ins = {minFold: 3};
 (() => {
   const cb = document.querySelector('#viewTabs button[data-v=insight]'), prev = cb.onclick;
-  cb.onclick = () => { if (['SAR 表', '先导化合物演变路线', '活性 vs 性质', '重点化合物', '系列对比'].includes($('title').value)) $('title').value = '自动解读'; prev(); };
+  cb.onclick = () => { if (isDefaultViewTitle($('title').value)) $('title').value = defaultTitleFor('insight'); prev(); };
 })();
 const _rerender4 = rerender;
 rerender = function(){ if (S.result && S.view === 'insight') return renderInsight(); return _rerender4(); };
@@ -2464,11 +2662,11 @@ function mcsPair(a, b){
     if (da.length > 12 || db.length > 12) return null;
     const ca = components(a.mol, da), cb = components(b.mol, db);
     if (ca.length > 1 || cb.length > 1) return null;
-    if (!ca.length && !cb.length) return {fa: '（立体化学）', fb: '（立体化学）', stereo: true};
+    if (!ca.length && !cb.length) return {fa: t18('（立体化学）', '(stereochemistry)'), fb: t18('（立体化学）', '(stereochemistry)'), stereo: true};
     return {fa: ca.length ? (fragSmilesFromAtoms(a.mol, ca[0]) || '?') : 'H', fb: cb.length ? (fragSmilesFromAtoms(b.mol, cb[0]) || '?') : 'H'};
   } catch(e){ return null; } finally { try { ml && ml.delete(); } catch(e){} try { q && q.delete(); } catch(e){} }
 }
-function fragName(s){ if (!s || s === '?' ) return '?'; if (s === 'H') return 'H'; if (s[0] === '（') return s; return routeName(s.replace(/\[\*\]/g, '[*:1]')); }
+function fragName(s){ if (!s || s === '?' ) return '?'; if (s === 'H') return 'H'; if (s[0] === '（' || s[0] === '(') return s; return routeName(s.replace(/\[\*\]/g, '[*:1]')); }
 
 function findPairs(ax){
   const R = S.result, V = R.valid, out = [];
@@ -2502,7 +2700,7 @@ function findPairs(ax){
     for (const [a, b] of cand){
       if (budget-- <= 0) break;
       const d = mcsPair(a, b); if (!d) continue;
-      out.push({a, b, site: '结构', fa: fragName(d.fa), fb: fragName(d.fb), kind: d.stereo ? 'stereo' : 'MCS'});
+      out.push({a, b, site: '__struct__', fa: fragName(d.fa), fb: fragName(d.fb), kind: d.stereo ? 'stereo' : 'MCS'});
     }
   }
   // orient each pair so b is the better one on the potency axis, attach deltas
@@ -2557,13 +2755,13 @@ function trends(ax){
   const props = [
     {k: 'cLogP', label: 'cLogP', get: d => d.CrippenClogP},
     {k: 'MW', label: 'MW', get: d => d.amw},
-    {k: 'HA', label: '重原子数', get: d => d.NumHeavyAtoms},
+    {k: 'HA', label: t18('重原子数', 'Heavy Atoms'), get: d => d.NumHeavyAtoms},
     {k: 'TPSA', label: 'TPSA', get: d => d.tpsa},
   ];
   const out = props.map(p => {
     const x = V.map(r => p.get(r.desc));
     const c = pearson(x, y); if (!c) return null;
-    return {label: p.label, r: c.r, n: c.n, p: corrP(c.r, c.n)};
+    return {k: p.k, label: p.label, r: c.r, n: c.n, p: corrP(c.r, c.n)};
   }).filter(Boolean);
   // other data columns vs potency
   S.cols.filter(c => c.role === 'data' && c !== ax.col).forEach(c => {
@@ -2603,36 +2801,73 @@ function insightModel(){
 }
 
 /* ---- narrative ---- */
-function colProse(c){ return c.name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/selectivity/i, '选择性').trim(); }
+function colProse(c){
+  let s = c.name.replace(/\s*\([^)]*\)\s*/g, ' ');
+  if (LANG === 'zh') s = s.replace(/selectivity/i, '选择性');
+  return s.trim();
+}
 function insightText(M){
   const L = [], ax = M.ax, n = M.V.length, u = ax.unitLabel;
-  const P = ax.isPotency;              // a real potency axis (molar units) — only then do 活性/LipE talk
-  const W = P ? '活性' : u;
-  L.push(`这个系列一共 ${n} 个化合物有 ${u} 数据。${P ? '最好的' : '最优的'}是 ${M.best.id}（${u} ${M.best.raw[ax.col.idx]}）` +
-    (M.span && M.span > 2 ? `，整个系列跨了约 ${M.span >= 10 ? Math.round(M.span) : M.span.toFixed(1)} 倍。` : '。'));
+  const P = ax.isPotency;
+  const W = P ? t18('活性', 'potency') : u;
+  const spanStr = M.span && M.span > 2 ? (M.span >= 10 ? String(Math.round(M.span)) : M.span.toFixed(1)) : '';
+  L.push(t18(
+    `这个系列一共 ${n} 个化合物有 ${u} 数据。${P ? '最好的' : '最优的'}是 ${M.best.id}（${u} ${M.best.raw[ax.col.idx]}）${spanStr ? `，整个系列跨了约 ${spanStr} 倍。` : '。'}`,
+    `This series has ${n} compounds with ${u} data. Best compound: ${M.best.id} (${u} ${M.best.raw[ax.col.idx]})${spanStr ? `, spanning ~${spanStr}-fold across the series.` : '.'}`
+  ));
   if (P && M.lipe.length){
     const top = M.lipe[0];
     L.push(top.r === M.best
-      ? `LipE 最高的也是 ${top.r.id}（${top.v.toFixed(1)}），活性和脂溶性效率落在同一个化合物上，这种情况不多见。`
-      : `LipE 最高的是 ${top.r.id}（${top.v.toFixed(1)}），不是活性最好的那个 —— 后面要降脂溶性的话，可以从它这条支线找起。`);
+      ? t18(
+          `LipE 最高的也是 ${top.r.id}（${top.v.toFixed(1)}），活性和脂溶性效率落在同一个化合物上，这种情况不多见。`,
+          `Highest LipE is also ${top.r.id} (${top.v.toFixed(1)}) — peak potency and lipophilic efficiency align on the same compound.`
+        )
+      : t18(
+          `LipE 最高的是 ${top.r.id}（${top.v.toFixed(1)}），不是活性最好的那个 —— 后面要降脂溶性的话，可以从它这条支线找起。`,
+          `Highest LipE is ${top.r.id} (${top.v.toFixed(1)}), different from the most potent compound — a strong starting vector if you need to lower lipophilicity.`
+        ));
   }
-  const clogp = M.tr.find(t => t.label === 'cLogP' && !t.other), ha = M.tr.find(t => t.label === '重原子数' && !t.other);
+  const clogp = M.tr.find(t => t.k === 'cLogP' && !t.other), ha = M.tr.find(t => t.k === 'HA' && !t.other);
   if (P && clogp){
-    if (clogp.p < 0.05 && clogp.r > 0.4) L.push(`活性和 cLogP 明显正相关（r=${clogp.r.toFixed(2)}，n=${clogp.n}，${fmtP(clogp.p)}），活性提升有相当一部分是靠加脂溶性换来的，后面要盯紧溶解度和代谢。`);
-    else if (clogp.p < 0.05 && clogp.r < -0.4) L.push(`活性和 cLogP 负相关（r=${clogp.r.toFixed(2)}，${fmtP(clogp.p)}），降脂溶性反而更好，这是个好信号。`);
-    else L.push(`活性和 cLogP 看不出相关（r=${clogp.r.toFixed(2)}，n=${clogp.n}，${fmtP(clogp.p)}），活性不是靠堆脂溶性来的。`);
+    if (clogp.p < 0.05 && clogp.r > 0.4) L.push(t18(
+      `活性和 cLogP 明显正相关（r=${clogp.r.toFixed(2)}，n=${clogp.n}，${fmtP(clogp.p)}），活性提升有相当一部分是靠加脂溶性换来的，后面要盯紧溶解度和代谢。`,
+      `Potency correlates positively with cLogP (r=${clogp.r.toFixed(2)}, n=${clogp.n}, ${fmtP(clogp.p)}) — potency gains are partly driven by lipophilicity; watch solubility and metabolic clearance.`
+    ));
+    else if (clogp.p < 0.05 && clogp.r < -0.4) L.push(t18(
+      `活性和 cLogP 负相关（r=${clogp.r.toFixed(2)}，${fmtP(clogp.p)}），降脂溶性反而更好，这是个好信号。`,
+      `Potency correlates negatively with cLogP (r=${clogp.r.toFixed(2)}, ${fmtP(clogp.p)}) — lower lipophilicity tracks with better potency, a favorable sign.`
+    ));
+    else L.push(t18(
+      `活性和 cLogP 看不出相关（r=${clogp.r.toFixed(2)}，n=${clogp.n}，${fmtP(clogp.p)}），活性不是靠堆脂溶性来的。`,
+      `No clear correlation between potency and cLogP (r=${clogp.r.toFixed(2)}, n=${clogp.n}, ${fmtP(clogp.p)}) — potency is not simply driven by lipophilicity.`
+    ));
   }
-  if (P && ha && ha.p < 0.05 && ha.r > 0.4) L.push(`活性和分子大小正相关（r=${ha.r.toFixed(2)}，${fmtP(ha.p)}），一直往大了做，配体效率会越来越差。`);
+  if (P && ha && ha.p < 0.05 && ha.r > 0.4) L.push(t18(
+    `活性和分子大小正相关（r=${ha.r.toFixed(2)}，${fmtP(ha.p)}），一直往大了做，配体效率会越来越差。`,
+    `Potency correlates with heavy-atom count (r=${ha.r.toFixed(2)}, ${fmtP(ha.p)}) — continuing to grow molecular size may erode ligand efficiency.`
+  ));
   M.tr.filter(t => t.other).forEach(t => {
     if (t.dir === 'none' || t.n < 6) return;
-    const nm = t.prose || t.label, w = (x) => `${nm} 和${W}${x}`;
-    if (t.p < 0.05 && t.r <= -0.5) L.push(w(`此消彼长（r=${t.r.toFixed(2)}，n=${t.n}，${fmtP(t.p)}）—— 这个系列里${W}做上去，${nm} 就会变差，是个真实的取舍。`));
-    else if (t.p < 0.05 && t.r >= 0.5) L.push(w(`同向变化（r=${t.r.toFixed(2)}，n=${t.n}，${fmtP(t.p)}）：往一个方向优化，两边一起走。如果 ${nm} 其实是反靶，那就是说选择性在这个系列里不好拉开。`));
-    else if (Math.abs(t.r) < 0.3) L.push(w(`基本不相关（r=${t.r.toFixed(2)}，n=${t.n}），可以独立调，不用拿${W}去换。`));
+    const nm = t.prose || t.label;
+    if (t.p < 0.05 && t.r <= -0.5) L.push(t18(
+      `${nm} 和${W}此消彼长（r=${t.r.toFixed(2)}，n=${t.n}，${fmtP(t.p)}）—— 这个系列里${W}做上去，${nm} 就会变差，是个真实的取舍。`,
+      `${nm} trades off against ${W} (r=${t.r.toFixed(2)}, n=${t.n}, ${fmtP(t.p)}) — improving ${W} tends to worsen ${nm} in this series.`
+    ));
+    else if (t.p < 0.05 && t.r >= 0.5) L.push(t18(
+      `${nm} 和${W}同向变化（r=${t.r.toFixed(2)}，n=${t.n}，${fmtP(t.p)}）：往一个方向优化，两边一起走。如果 ${nm} 其实是反靶，那就是说选择性在这个系列里不好拉开。`,
+      `${nm} co-varies with ${W} (r=${t.r.toFixed(2)}, n=${t.n}, ${fmtP(t.p)}) — both move together (if ${nm} is an off-target, selectivity may be challenging here).`
+    ));
+    else if (Math.abs(t.r) < 0.3) L.push(t18(
+      `${nm} 和${W}基本不相关（r=${t.r.toFixed(2)}，n=${t.n}），可以独立调，不用拿${W}去换。`,
+      `${nm} is largely orthogonal to ${W} (r=${t.r.toFixed(2)}, n=${t.n}) and can likely be optimized independently.`
+    ));
   });
   if (M.eff.length){
     const e = M.eff[0];
-    if (e.spread >= 0.5) L.push(`${e.label} 位对${W}影响最大，最好和最差的基团差约 ${Math.round(Math.pow(10, e.spread))} 倍：${e.groups[0].name} 最好，${e.groups[e.groups.length - 1].name} 最差。`);
+    if (e.spread >= 0.5) L.push(t18(
+      `${e.label} 位对${W}影响最大，最好和最差的基团差约 ${Math.round(Math.pow(10, e.spread))} 倍：${e.groups[0].name} 最好，${e.groups[e.groups.length - 1].name} 最差。`,
+      `Position ${e.label} has the largest impact on ${W} (~${Math.round(Math.pow(10, e.spread))}-fold spread): ${e.groups[0].name} is best and ${e.groups[e.groups.length - 1].name} is weakest.`
+    ));
   }
   // cliffs: avoid repeating the same compound over and over
   const used = new Set(), cliffs = [];
@@ -2643,11 +2878,26 @@ function insightText(M){
     cliffs.push(p); used.add(p.a.i); used.add(p.b.i);
   }
   if (!cliffs.length && M.pairs.length && M.pairs[0].fold >= 10) cliffs.push(M.pairs[0]);
-  cliffs.forEach(p => L.push(`${p.a.id} → ${p.b.id}：${p.site === '结构' ? '' : p.site + ' 位 '}${p.fa} 换成 ${p.fb}，${W}差约 ${Math.round(p.fold)} 倍，这一步值得单独讲。`));
-  if (!cliffs.length && M.pairs.length >= 3) L.push(`配对比较里没有超过 10 倍的突变，SAR 比较平缓 —— 可能还没摸到这个口袋的关键相互作用。`);
-  if (M.pairs.length < 2) L.push(`能严格配对（只差一处）的化合物对太少，这批数据还撑不起基团层面的结论。`);
-  if (n < 8) L.push(`只有 ${n} 个点，上面这些相关性都不稳，换两个化合物结论就可能反过来 —— 当线索看，别当结论。`);
-  if (M.flags.length) L.push(`有 ${M.flags.length} 个化合物超出 Ro5 / Veber 限值：${M.flags.slice(0, 3).map(f => f.r.id + ' 的 ' + f.bad.join('、')).join('；')}${M.flags.length > 3 ? ' 等' : ''}。`);
+  cliffs.forEach(p => L.push(t18(
+    `${p.a.id} → ${p.b.id}：${p.site === '__struct__' ? '' : p.site + ' 位 '}${p.fa} 换成 ${p.fb}，${W}差约 ${Math.round(p.fold)} 倍，这一步值得单独讲。`,
+    `Activity cliff (${p.a.id} → ${p.b.id}): ${p.site === '__struct__' ? '' : 'at ' + p.site + ', '}${p.fa} → ${p.fb} shifts ${W} by ~${Math.round(p.fold)}-fold.`
+  )));
+  if (!cliffs.length && M.pairs.length >= 3) L.push(t18(
+    '配对比较里没有超过 10 倍的突变，SAR 比较平缓 —— 可能还没摸到这个口袋的关键相互作用。',
+    'No ≥10-fold activity cliffs among matched pairs; SAR is relatively flat so far.'
+  ));
+  if (M.pairs.length < 2) L.push(t18(
+    '能严格配对（只差一处）的化合物对太少，这批数据还撑不起基团层面的结论。',
+    'Too few strict matched pairs (single-point changes) to draw firm R-group conclusions.'
+  ));
+  if (n < 8) L.push(t18(
+    `只有 ${n} 个点，上面这些相关性都不稳，换两个化合物结论就可能反过来 —— 当线索看，别当结论。`,
+    `With only n=${n} data points, correlations are noisy — treat these trends as hypotheses rather than conclusions.`
+  ));
+  if (M.flags.length) L.push(t18(
+    `有 ${M.flags.length} 个化合物超出 Ro5 / Veber 限值：${M.flags.slice(0, 3).map(f => f.r.id + ' 的 ' + f.bad.join('、')).join('；')}${M.flags.length > 3 ? ' 等' : ''}。`,
+    `${M.flags.length} compound(s) exceed Ro5 / Veber limits: ${M.flags.slice(0, 3).map(f => `${f.r.id} (${f.bad.join(', ')})`).join('; ')}${M.flags.length > 3 ? ', etc.' : ''}.`
+  ));
   return L;
 }
 /* ---- charts ---- */
@@ -2662,10 +2912,10 @@ function effectChartSvg(M, W){
   const plotW = W - left - 30, cx = left + plotW / 2;
   const sx = d => cx + d / lim * (plotW / 2);
   let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="${SVGF}"><rect width="100%" height="100%" fill="#fff"/>`;
-  g += `<text x="${left}" y="14" font-size="11.5" fill="#6b7380">相对系列平均的 ${esc(M.ax.label)} 变化（右 = 更好）</text>`;
+  g += `<text x="${left}" y="14" font-size="11.5" fill="#6b7380">${t18(`相对系列平均的 ${esc(M.ax.label)} 变化（右 = 更好）`, `Δ ${esc(M.ax.label)} vs. series mean (right = better)`)}</text>`;
   let y = padT;
   eff.forEach(e => {
-    g += `<text x="6" y="${y + 14}" font-size="12.5" font-weight="600" fill="#1d2430">${esc(e.label)} 位</text>`;
+    g += `<text x="6" y="${y + 14}" font-size="12.5" font-weight="600" fill="#1d2430">${t18(`${esc(e.label)} 位`, `Pos ${esc(e.label)}`)}</text>`;
     y += head;
     e.groups.forEach(gr => {
       const x0 = Math.min(cx, sx(gr.d)), w = Math.abs(sx(gr.d) - cx);
@@ -2676,7 +2926,7 @@ function effectChartSvg(M, W){
     });
   });
   g += `<line x1="${cx}" y1="${padT - 4}" x2="${cx}" y2="${y + 2}" stroke="#c9ced6"/>`;
-  g += `<text x="${cx}" y="${H - 10}" font-size="11" fill="#8a929e" text-anchor="middle">0 = 系列平均 ${M.ax.label} ${M.eff[0].base.toFixed(2)}</text>`;
+  g += `<text x="${cx}" y="${H - 10}" font-size="11" fill="#8a929e" text-anchor="middle">${t18(`0 = 系列平均 ${M.ax.label} ${M.eff[0].base.toFixed(2)}`, `0 = series mean ${M.ax.label} (${M.eff[0].base.toFixed(2)})`)}</text>`;
   return g + `</svg>`;
 }
 function lipeChartSvg(M, W){
@@ -2688,7 +2938,7 @@ function lipeChartSvg(M, W){
   const plotW = W - left - 60, sx = v => left + (v - a) / (b - a) * plotW;
   const ps = data.map(d => M.ax.get(d.r)), pLo = Math.min(...ps), pHi = Math.max(...ps);
   let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="${SVGF}"><rect width="100%" height="100%" fill="#fff"/>`;
-  g += `<text x="${left}" y="14" font-size="11.5" fill="#6b7380">LipE = ${esc(M.ax.label)} − cLogP（越高越好；颜色深 = 活性强）</text>`;
+  g += `<text x="${left}" y="14" font-size="11.5" fill="#6b7380">${t18(`LipE = ${esc(M.ax.label)} − cLogP（越高越好；颜色深 = 活性强）`, `LipE = ${esc(M.ax.label)} − cLogP (higher = better; darker = more potent)`)}</text>`;
   data.forEach((d, k) => {
     const y = padT + k * rowH, t = pHi > pLo ? (M.ax.get(d.r) - pLo) / (pHi - pLo) : 1;
     const col = `rgb(${Math.round(190 - 150 * t)},${Math.round(211 - 110 * t)},${Math.round(234 - 90 * t)})`;
@@ -2704,74 +2954,74 @@ function lipeChartSvg(M, W){
 /* ---- render ---- */
 function renderInsight(){
   const M = insightModel();
-  if (!M){ out('<div class="empty">自动解读需要一列带单位的活性数据（比如 IC50 (nM)），而且至少 3 个化合物。</div>'); return; }
+  if (!M){ out(`<div class="empty">${t18('自动解读需要一列带单位的活性数据（比如 IC50 (nM)），而且至少 3 个化合物。', 'Auto-Insights requires a numeric potency column (e.g., IC50 (nM)) with at least 3 compounds.')}</div>`); return; }
   S.insM = M;
   const ax = M.ax;
-  let h = `<div class="hint" style="margin:-2px 0 12px">下面都是直接从数据算出来的：相关系数、配对比较、基团效应。<b>这些是第一层分析，不是判断</b> —— 结合模式、合成可行性、项目背景都不在数据里，结论还得你来下。</div>`;
+  let h = `<div class="hint" style="margin:-2px 0 12px">${t18('下面都是直接从数据算出来的：相关系数、配对比较、基团效应。<b>这些是第一层分析，不是判断</b> —— 结合模式、合成可行性、项目背景都不在数据里，结论还得你来下。', 'Everything below is computed directly from your data (correlations, matched pairs, R-group effects). <b>This is first-pass analysis, not scientific judgment</b> — binding mode, synthetic tractability, and project context still belong to the chemist.')}</div>`;
   // overview
   const cards = [
-    {k: '化合物', v: M.V.length, s: `${ax.unitLabel} 有数据`},
-    {k: ax.isPotency ? '活性跨度' : '数据跨度', v: M.span ? (M.span >= 10 ? Math.round(M.span) + '×' : M.span.toFixed(1) + '×') : '—', s: M.lo != null ? `${fmtNum(M.lo)} – ${fmtNum(M.hi)}` : ''},
-    {k: '最优', v: M.best.id, s: `${ax.unitLabel} ${M.best.raw[ax.col.idx]}`},
-    ...(M.lipe.length ? [{k: 'LipE 最高', v: M.lipe[0].r.id, s: 'LipE ' + M.lipe[0].v.toFixed(2)}] : []),
-    ...(M.le.length ? [{k: 'LE 最高', v: M.le[0].r.id, s: 'LE ' + M.le[0].v.toFixed(3)}] : []),
-    {k: '可比配对', v: M.pairs.length, s: M.pairs.filter(p => p.fold >= 10).length + ' 个 ≥10×'},
+    {k: t18('化合物', 'Compounds'), v: M.V.length, s: t18(`${ax.unitLabel} 有数据`, `with ${ax.unitLabel}`)},
+    {k: ax.isPotency ? t18('活性跨度', 'Potency Span') : t18('数据跨度', 'Data Span'), v: M.span ? (M.span >= 10 ? Math.round(M.span) + '×' : M.span.toFixed(1) + '×') : '—', s: M.lo != null ? `${fmtNum(M.lo)} – ${fmtNum(M.hi)}` : ''},
+    {k: t18('最优', 'Best'), v: M.best.id, s: `${ax.unitLabel} ${M.best.raw[ax.col.idx]}`},
+    ...(M.lipe.length ? [{k: t18('LipE 最高', 'Top LipE'), v: M.lipe[0].r.id, s: 'LipE ' + M.lipe[0].v.toFixed(2)}] : []),
+    ...(M.le.length ? [{k: t18('LE 最高', 'Top LE'), v: M.le[0].r.id, s: 'LE ' + M.le[0].v.toFixed(3)}] : []),
+    {k: t18('可比配对', 'Matched Pairs'), v: M.pairs.length, s: t18(`${M.pairs.filter(p => p.fold >= 10).length} 个 ≥10×`, `${M.pairs.filter(p => p.fold >= 10).length} cliffs ≥10×`)},
   ];
   h += `<div class="icards">${cards.map(c => `<div class="icard"><span>${esc(c.k)}</span><b>${esc(String(c.v))}</b><i>${esc(c.s)}</i></div>`).join('')}</div>`;
   // narrative
-  h += `<div class="isec">自动解读（初稿）<button id="insCopy" class="mini">复制</button></div><ol class="inarr" id="inarr">${insightText(M).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
+  h += `<div class="isec">${t18('自动解读（初稿）', 'Auto-Insights (Draft)')}<button id="insCopy" class="mini">${t18('复制', 'Copy')}</button></div><ol class="inarr" id="inarr">${insightText(M).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`;
   // trends
   if (M.tr.length){
-    h += `<div class="isec">趋势（Pearson 相关）</div><div class="tablewrap" style="max-height:none"><table class="sar itab"><thead><tr><th style="text-align:left">与 ${esc(ax.label)} 的关系</th><th>r</th><th>n</th><th>p</th><th style="text-align:left">读法</th></tr></thead><tbody>`;
+    h += `<div class="isec">${t18('趋势（Pearson 相关）', 'Trends (Pearson Correlation)')}</div><div class="tablewrap" style="max-height:none"><table class="sar itab"><thead><tr><th style="text-align:left">${t18(`与 ${esc(ax.label)} 的关系`, `vs. ${esc(ax.label)}`)}</th><th>r</th><th>n</th><th>p</th><th style="text-align:left">${t18('读法', 'Interpretation')}</th></tr></thead><tbody>`;
     M.tr.forEach(t => {
       const strong = t.p < 0.05 && Math.abs(t.r) >= 0.4;
-      const read = !strong ? (t.p < 0.05 ? '有弱相关' : '看不出相关')
-        : t.other ? (t.dir === 'none' ? (t.r > 0 ? '正相关，明显' : '负相关，明显') : (t.r > 0 ? '和活性一起变好' : '和活性此消彼长'))
-        : (t.r > 0 ? '正相关，明显' : '负相关，明显');
+      const read = !strong ? (t.p < 0.05 ? t18('有弱相关', 'Weak correlation') : t18('看不出相关', 'No clear trend'))
+        : t.other ? (t.dir === 'none' ? (t.r > 0 ? t18('正相关，明显', 'Strong positive') : t18('负相关，明显', 'Strong negative')) : (t.r > 0 ? t18('和活性一起变好', 'Improves together') : t18('和活性此消彼长', 'Trade-off')))
+        : (t.r > 0 ? t18('正相关，明显', 'Strong positive') : t18('负相关，明显', 'Strong negative'));
       h += `<tr><td style="text-align:left">${esc(t.label)}</td><td class="num ${strong ? (t.r > 0 ? 'down' : 'up') : ''}">${t.r.toFixed(2)}</td><td class="num">${t.n}</td><td class="num">${fmtP(t.p).replace(/^p[=<]/, '')}</td><td style="text-align:left;color:var(--muted)">${read}</td></tr>`;
     });
-    h += `</tbody></table></div><div class="hint">n 小的时候相关系数很不稳，p>0.05 只代表这批数据看不出来，不代表没有关系。</div>`;
+    h += `</tbody></table></div><div class="hint">${t18('n 小的时候相关系数很不稳，p>0.05 只代表这批数据看不出来，不代表没有关系。', 'Correlations are unstable at small n; p > 0.05 means insufficient evidence in this dataset, not proof of no effect.')}</div>`;
   }
   // R effects
   const ec = effectChartSvg(M, 720);
-  if (ec) h += `<div class="isec">基团效应（哪个位置、哪个基团最有用）</div><div class="ichart">${ec}</div>`;
+  if (ec) h += `<div class="isec">${t18('基团效应（哪个位置、哪个基团最有用）', 'R-Group Effects (Impact by Position & Substituent)')}</div><div class="ichart">${ec}</div>`;
   // lipe chart
   const lc = lipeChartSvg(M, 720);
-  if (lc) h += `<div class="isec">配体效率排名</div><div class="ichart">${lc}</div>`;
+  if (lc) h += `<div class="isec">${t18('配体效率排名', 'Ligand Efficiency (LipE) Ranking')}</div><div class="ichart">${lc}</div>`;
   // pairs
   if (M.pairs.length){
     const dcols = S.cols.filter(c => c.role === 'data');
     const show = M.pairs.filter(p => !p.fold || p.fold >= S.ins.minFold);
-    h += `<div class="isec">配对比较（只差一处的化合物对）<span style="font-weight:400;color:var(--muted);font-size:12px">　只看 ≥ <select id="insFold">${[1, 2, 3, 5, 10].map(v => `<option ${S.ins.minFold === v ? 'selected' : ''}>${v}</option>`).join('')}</select> 倍</span></div>`;
-    h += `<div class="tablewrap" style="max-height:none"><table class="sar itab"><thead><tr><th style="text-align:left">改动</th><th>化合物</th>${dcols.map(c => `<th>${esc(shortName(c))}</th>`).join('')}<th>相似度</th></tr></thead><tbody>`;
+    h += `<div class="isec">${t18('配对比较（只差一处的化合物对）', 'Matched Molecular Pairs (Single-Site Changes)')}<span style="font-weight:400;color:var(--muted);font-size:12px">　${t18('只看 ≥ ', 'Show ≥ ')}<select id="insFold">${[1, 2, 3, 5, 10].map(v => `<option ${S.ins.minFold === v ? 'selected' : ''}>${v}</option>`).join('')}</select>${t18(' 倍', '×')}</span></div>`;
+    h += `<div class="tablewrap" style="max-height:none"><table class="sar itab"><thead><tr><th style="text-align:left">${t18('改动', 'Change')}</th><th>${t18('化合物', 'Pair')}</th>${dcols.map(c => `<th>${esc(shortName(c))}</th>`).join('')}<th>${t18('相似度', 'Sim.')}</th></tr></thead><tbody>`;
     show.slice(0, 40).forEach(p => {
-      h += `<tr${p.fold >= 10 ? ' class="cliff"' : ''}><td style="text-align:left">${p.site === '结构' ? '' : `<b>${esc(p.site)}</b> `}${esc(p.fa)} <span style="color:var(--muted)">→</span> ${esc(p.fb)}</td>
+      h += `<tr${p.fold >= 10 ? ' class="cliff"' : ''}><td style="text-align:left">${p.site === '__struct__' ? '' : `<b>${esc(p.site)}</b> `}${esc(p.fa)} <span style="color:var(--muted)">→</span> ${esc(p.fb)}</td>
         <td style="white-space:nowrap;font-size:12px">${esc(p.a.id)} → ${esc(p.b.id)}</td>`;
       p.deltas.forEach(d => h += `<td class="num ${d && d.better === true ? 'up' : d && d.better === false ? 'down' : ''}">${d ? esc(d.txt) : '—'}</td>`);
       h += `<td class="num" style="color:var(--muted)">${p.sim.toFixed(2)}</td></tr>`;
     });
     h += `</tbody></table></div>`;
-    if (show.length > 40) h += `<div class="hint">还有 ${show.length - 40} 对没显示，提高倍数门槛可以筛掉一些。</div>`;
-    h += `<div class="hint">↑↓ 是后者相对前者的变化，绿色 = 变好。红底行是 ≥10 倍的突变（activity cliff），通常是整个系列里最值得讲的点。</div>`;
+    if (show.length > 40) h += `<div class="hint">${t18(`还有 ${show.length - 40} 对没显示，提高倍数门槛可以筛掉一些。`, `${show.length - 40} additional pairs hidden — raise the fold filter to narrow down.`)}</div>`;
+    h += `<div class="hint">${t18('↑↓ 是后者相对前者的变化，绿色 = 变好。红底行是 ≥10 倍的突变（activity cliff），通常是整个系列里最值得讲的点。', '↑↓ show second vs. first compound (green = improved). Red-shaded rows highlight ≥10× activity cliffs.')}</div>`;
   }
   if (M.flags.length){
-    h += `<div class="isec">性质风险</div><div class="hint" style="margin-top:0">${M.flags.map(f => `${esc(f.r.id)}：${esc(f.bad.join('、'))} 超限`).join('　·　')}</div>`;
+    h += `<div class="isec">${t18('性质风险', 'Property Flags (Ro5 / Veber)')}</div><div class="hint" style="margin-top:0">${M.flags.map(f => t18(`${esc(f.r.id)}：${esc(f.bad.join('、'))} 超限`, `${esc(f.r.id)}: ${esc(f.bad.join(', '))}`)).join('　·　')}</div>`;
   }
   if (S.sourceNote) h += `<div class="legend" style="margin-top:12px">${esc(S.sourceNote)}</div>`;
   out(h);
   const fs = $('insFold'); if (fs) fs.onchange = e => { S.ins.minFold = +e.target.value; renderInsight(); };
   const cp = $('insCopy'); if (cp) cp.onclick = async () => {
-    try { await navigator.clipboard.writeText(insightText(M).map((t, i) => `${i + 1}. ${t}`).join('\n')); toast('解读文字已复制'); }
-    catch(e){ toast('浏览器不允许复制'); }
+    try { await navigator.clipboard.writeText(insightText(M).map((t, i) => `${i + 1}. ${t}`).join('\n')); toast(t18('解读文字已复制', 'Insights copied to clipboard')); }
+    catch(e){ toast(t18('浏览器不允许复制', 'Clipboard access blocked by browser')); }
   };
   ['btnPptx','btnPng'].forEach(id => $(id).disabled = false);
 }
 
 /* ---- exports ---- */
 async function exportInsightPng(){
-  const M = S.insM || insightModel(); if (!M) return toast('没有可解读的数据');
+  const M = S.insM || insightModel(); if (!M) return toast(t18('没有可解读的数据', 'No data available for insights'));
   const W = 820, pad = 28, sc = 2;
-  const title = $('title').value.trim() || '自动解读';
+  const title = $('title').value.trim() || defaultTitleFor('insight');
   const lines = insightText(M);
   const ec = effectChartSvg(M, W - 2 * pad), lc = lipeChartSvg(M, W - 2 * pad);
   const ecImg = ec ? await svgToImage(ec) : null, lcImg = lc ? await svgToImage(lc) : null;
@@ -2786,7 +3036,7 @@ async function exportInsightPng(){
   let y = pad;
   ctx.fillStyle = '#1d2430'; ctx.font = `600 20px ${CFONT}`; ctx.fillText(title, pad, y + 13); y += 40;
   // cards
-  const cards = [['化合物', String(M.V.length)], [M.ax.isPotency ? '活性跨度' : '数据跨度', M.span ? (M.span >= 10 ? Math.round(M.span) + '×' : M.span.toFixed(1) + '×') : '—'], ['最优', M.best.id], ...(M.lipe.length ? [['LipE 最高', M.lipe[0].r.id]] : []), ['可比配对', String(M.pairs.length)]];
+  const cards = [[t18('化合物', 'Compounds'), String(M.V.length)], [M.ax.isPotency ? t18('活性跨度', 'Potency Span') : t18('数据跨度', 'Data Span'), M.span ? (M.span >= 10 ? Math.round(M.span) + '×' : M.span.toFixed(1) + '×') : '—'], [t18('最优', 'Best'), M.best.id], ...(M.lipe.length ? [[t18('LipE 最高', 'Top LipE'), M.lipe[0].r.id]] : []), [t18('可比配对', 'Pairs'), String(M.pairs.length)]];
   const cw = (W - 2 * pad - (cards.length - 1) * 10) / cards.length;
   cards.forEach((c, k) => {
     const x = pad + k * (cw + 10);
@@ -2795,7 +3045,7 @@ async function exportInsightPng(){
     ctx.fillStyle = '#1d2430'; ctx.font = `600 16px ${CFONT}`; ctx.fillText(c[1], x + 10, y + 40, cw - 20);
   });
   y += 76;
-  ctx.fillStyle = '#6b7380'; ctx.font = `600 12.5px ${CFONT}`; ctx.fillText('自动解读（初稿，请自行核对）', pad, y + 10); y += 26;
+  ctx.fillStyle = '#6b7380'; ctx.font = `600 12.5px ${CFONT}`; ctx.fillText(t18('自动解读（初稿，请自行核对）', 'Auto-Insights (Draft — please review)'), pad, y + 10); y += 26;
   wrapped.forEach((w, i) => {
     ctx.fillStyle = '#3d6fa8'; ctx.font = `600 13.5px ${CFONT}`; ctx.fillText((i + 1) + '.', pad, y + 10);
     ctx.fillStyle = '#1d2430'; ctx.font = `13.5px ${CFONT}`;
@@ -2803,7 +3053,7 @@ async function exportInsightPng(){
     y += w.length * 21 + 8;
   });
   if (M.tr.length){
-    ctx.fillStyle = '#6b7380'; ctx.font = `600 12.5px ${CFONT}`; ctx.fillText(`与 ${M.ax.label} 的相关性`, pad, y + 10); y += 26;
+    ctx.fillStyle = '#6b7380'; ctx.font = `600 12.5px ${CFONT}`; ctx.fillText(t18(`与 ${M.ax.label} 的相关性`, `Correlations vs. ${M.ax.label}`), pad, y + 10); y += 26;
     M.tr.forEach(t => {
       ctx.fillStyle = '#4a5361'; ctx.font = `12.5px ${CFONT}`; ctx.fillText(t.label, pad + 8, y + 10);
       const strong = t.p < 0.05 && Math.abs(t.r) >= 0.4;
@@ -2821,14 +3071,14 @@ async function exportInsightPng(){
   await saveFile(fname('png'), blob);
 }
 async function exportInsightPptx(){
-  const M = S.insM || insightModel(); if (!M) return toast('没有可解读的数据');
+  const M = S.insM || insightModel(); if (!M) return toast(t18('没有可解读的数据', 'No data available for insights'));
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';
-  const SW = 13.33, SH = 7.5, Mg = 0.5, title = $('title').value.trim() || '自动解读';
+  const SW = 13.33, SH = 7.5, Mg = 0.5, title = $('title').value.trim() || defaultTitleFor('insight');
   const foot = s => { if (S.sourceNote) s.addText(S.sourceNote, {x: Mg, y: SH - 0.4, w: SW - 2 * Mg - 1.4, h: 0.3, fontSize: 8, color: '6B7380'}); s.addText('Chemva', {x: SW - 1.6, y: SH - 0.32, w: 1.3, h: 0.25, fontSize: 8, color: 'A0A6B0', align: 'right'}); };
   // slide 1: findings
   const s1 = pptx.addSlide();
   s1.addText(title, {x: Mg, y: 0.28, w: SW - 2 * Mg, h: 0.55, fontSize: 24, bold: true, color: '1D2430', fontFace: 'Arial'});
-  const cards = [['化合物', String(M.V.length)], [M.ax.isPotency ? '活性跨度' : '数据跨度', M.span ? (M.span >= 10 ? Math.round(M.span) + '×' : M.span.toFixed(1) + '×') : '—'], ['最优', M.best.id], ...(M.lipe.length ? [['LipE 最高', M.lipe[0].r.id + ' (' + M.lipe[0].v.toFixed(1) + ')']] : []), ['可比配对', String(M.pairs.length)]];
+  const cards = [[t18('化合物', 'Compounds'), String(M.V.length)], [M.ax.isPotency ? t18('活性跨度', 'Potency Span') : t18('数据跨度', 'Data Span'), M.span ? (M.span >= 10 ? Math.round(M.span) + '×' : M.span.toFixed(1) + '×') : '—'], [t18('最优', 'Best'), M.best.id], ...(M.lipe.length ? [[t18('LipE 最高', 'Top LipE'), M.lipe[0].r.id + ' (' + M.lipe[0].v.toFixed(1) + ')']] : []), [t18('可比配对', 'Pairs'), String(M.pairs.length)]];
   const cw = (SW - 2 * Mg - (cards.length - 1) * 0.12) / cards.length;
   cards.forEach((c, k) => {
     const x = Mg + k * (cw + 0.12);
@@ -2841,7 +3091,7 @@ async function exportInsightPptx(){
   const ec = effectChartSvg(M, 720), lc = lipeChartSvg(M, 720);
   if (ec || lc){
     const s2 = pptx.addSlide();
-    s2.addText('基团效应与配体效率', {x: Mg, y: 0.28, w: SW - 2 * Mg, h: 0.55, fontSize: 22, bold: true, color: '1D2430', fontFace: 'Arial'});
+    s2.addText(t18('基团效应与配体效率', 'R-Group Effects & Ligand Efficiency'), {x: Mg, y: 0.28, w: SW - 2 * Mg, h: 0.55, fontSize: 22, bold: true, color: '1D2430', fontFace: 'Arial'});
     const imgs = [];
     if (ec){ const i = await svgToImage(ec); imgs.push({data: await svgToPng(ec, 720, i.height, 2.5), w: 720, h: i.height}); }
     if (lc){ const i = await svgToImage(lc); imgs.push({data: await svgToPng(lc, 720, i.height, 2.5), w: 720, h: i.height}); }
@@ -2857,11 +3107,11 @@ async function exportInsightPptx(){
   const show = M.pairs.filter(p => !p.fold || p.fold >= S.ins.minFold).slice(0, 14);
   if (show.length){
     const s3 = pptx.addSlide();
-    s3.addText('配对比较', {x: Mg, y: 0.28, w: SW - 2 * Mg, h: 0.55, fontSize: 22, bold: true, color: '1D2430', fontFace: 'Arial'});
-    const head = [{text: '改动', options: {bold: true, align: 'left', fill: {color: 'F3F5F8'}}}, {text: '化合物', options: {bold: true, fill: {color: 'F3F5F8'}}},
+    s3.addText(t18('配对比较', 'Matched Molecular Pairs'), {x: Mg, y: 0.28, w: SW - 2 * Mg, h: 0.55, fontSize: 22, bold: true, color: '1D2430', fontFace: 'Arial'});
+    const head = [{text: t18('改动', 'Change'), options: {bold: true, align: 'left', fill: {color: 'F3F5F8'}}}, {text: t18('化合物', 'Pair'), options: {bold: true, fill: {color: 'F3F5F8'}}},
       ...dcols.map(c => ({text: shortName(c), options: {bold: true, fill: {color: 'F3F5F8'}}}))];
     const body = show.map(p => [
-      {text: (p.site === '结构' ? '' : p.site + ' ') + p.fa + ' → ' + p.fb, options: {align: 'left'}},
+      {text: (p.site === '__struct__' ? '' : p.site + ' ') + p.fa + ' → ' + p.fb, options: {align: 'left'}},
       {text: p.a.id + ' → ' + p.b.id, options: {fontSize: 9}},
       ...p.deltas.map(d => ({text: d ? d.txt : '—', options: {color: d && d.better === true ? '1F7A45' : d && d.better === false ? 'B4382B' : '1D2430', bold: !!(d && d.better !== null)}}))
     ]);
@@ -2883,7 +3133,7 @@ $('btnPng').onclick = () => busy('btnPng', ({route: exportRoutePng, scatter: exp
 S.nb = {k: 12, mode: 'balance', ridge: 0.05, ro5: true, built: null};
 (() => {
   const cb = document.querySelector('#viewTabs button[data-v=nextbatch]'), prev = cb.onclick;
-  cb.onclick = () => { if (['SAR 表','先导化合物演变路线','活性 vs 性质','重点化合物','系列对比','自动解读'].includes($('title').value)) $('title').value = '下一批建议'; prev(); };
+  cb.onclick = () => { if (isDefaultViewTitle($('title').value)) $('title').value = defaultTitleFor('nextbatch'); prev(); };
 })();
 const _rerender5 = rerender;
 rerender = function(){ if (S.result && S.view === 'nextbatch') return renderNextBatch(); return _rerender5(); };
@@ -2921,13 +3171,13 @@ function xtx(X, lambda){
 /* ---- Free-Wilson fit ---- */
 function fwFit(){
   const R = S.result;
-  if (!R) return {ok: false, why: '还没有数据。'};
+  if (!R) return {ok: false, why: t18('还没有数据。', 'No data loaded yet.')};
   if (R.mode !== 'rgroup' || !R.rLabels.length)
-    return {ok: false, why: '这个视图要先有 R 基团分解。切回「SAR 表」确认母核识别出来了，并且表格类型选的是「R 基团表」。'};
+    return {ok: false, why: t18('这个视图要先有 R 基团分解。切回「SAR 表」确认母核识别出来了，并且表格类型选的是「R 基团表」。', 'This view requires R-group decomposition. Switch to "SAR Table", confirm a core is detected, and set Table Type to "R-Group Table".')};
   const ax = potencyAxis();
-  if (!ax) return {ok: false, why: '需要一列数值活性数据（最好带 nM / µM 单位，比如 IC50 (nM)）。'};
+  if (!ax) return {ok: false, why: t18('需要一列数值活性数据（最好带 nM / µM 单位，比如 IC50 (nM)）。', 'A numeric potency column (ideally with nM / µM units, e.g., IC50 (nM)) is required.')};
   const recs = R.matched.filter(r => ax.get(r) != null);
-  if (recs.length < 8) return {ok: false, why: `只有 ${recs.length} 个化合物能用，拟合加和模型至少要 8 个，再多些才有意义。`};
+  if (recs.length < 8) return {ok: false, why: t18(`只有 ${recs.length} 个化合物能用，拟合加和模型至少要 8 个，再多些才有意义。`, `Only ${recs.length} matched compounds available; fitting an additive Free-Wilson model requires at least 8.`)};
 
   const mapNum = R.rMapNum || {};
   const levels = R.rLabels.map(L => {
@@ -2940,10 +3190,10 @@ function fwFit(){
     });
     return {label: L, groups: [...by.values()].sort((a, b) => b.n - a.n)};
   }).filter(p => p.groups.length);
-  if (!levels.length) return {ok: false, why: '没有可用的 R 基团。'};
+  if (!levels.length) return {ok: false, why: t18('没有可用的 R 基团。', 'No usable R-groups found.')};
 
   // design matrix: intercept + (levels-1) dummies per position, reference = the most used group
-  const cols = [{pos: null, key: null, name: '基准'}];
+  const cols = [{pos: null, key: null, name: t18('基准', 'Ref')}];
   levels.forEach(p => p.groups.slice(1).forEach(g => cols.push({pos: p.label, key: g.key, name: g.name})));
   const p = cols.length;
   const colIx = new Map();              // "pos\u0000key" -> column index
@@ -2961,7 +3211,7 @@ function fwFit(){
   const thin = recs.length <= p;
   const lambda = thin ? Math.max(1, S.nb.ridge * 20) : S.nb.ridge;
   const A = xtx(X, lambda), Minv = matInv(A);
-  if (!Minv) return {ok: false, why: '设计矩阵是奇异的，可能某些基团总是一起出现，拆不开各自的贡献。'};
+  if (!Minv) return {ok: false, why: t18('设计矩阵是奇异的，可能某些基团总是一起出现，拆不开各自的贡献。', 'Design matrix is singular — some substituents may always co-occur and cannot be deconvoluted.')};
   const Xty = new Array(p).fill(0);
   X.forEach((x, i) => { for (let j = 0; j < p; j++) Xty[j] += x[j] * y[i]; });
   const beta = mv(Minv, Xty);
@@ -3099,14 +3349,29 @@ function enrich(fw, list){
 /* ---- model-quality verdict ---- */
 function fwVerdict(fw){
   const ratio = fw.n / fw.p;
-  const why = fw.singles ? `${fw.allGroups} 个基团里有 ${fw.singles} 个只出现过一次 —— 一个基团只做过一次，就没法把它的贡献和同一个分子里其它基团的贡献拆开。` : '';
+  const why = fw.singles ? t18(
+    `${fw.allGroups} 个基团里有 ${fw.singles} 个只出现过一次 —— 一个基团只做过一次，就没法把它的贡献和同一个分子里其它基团的贡献拆开。`,
+    `${fw.singles} of ${fw.allGroups} substituents appear only once — singletons cannot be deconvoluted from other positions in the same molecule. `
+  ) : '';
   if (fw.thin) return {level: 'bad', unusable: true,
-    txt: `${fw.n} 个化合物要估 ${fw.p} 个参数，模型是欠定的，预测值没有意义。${why}下面的预测活性请忽略，但<b>矩阵空位</b>和<b>信息量排序</b>仍然有效 —— 它们只看你做过哪些组合，不依赖模型。`};
+    txt: t18(
+      `${fw.n} 个化合物要估 ${fw.p} 个参数，模型是欠定的，预测值没有意义。${why}下面的预测活性请忽略，但矩阵空位和信息量排序仍然有效 —— 它们只看你做过哪些组合，不依赖模型。`,
+      `Underdetermined model (${fw.n} compounds vs. ${fw.p} parameters); predictions are not reliable. ${why}Ignore predicted potencies below, but the coverage matrix and D-optimal information-gain ranking remain valid.`
+    )};
   if (!isFinite(fw.q2) || fw.q2 < 0.3) return {level: 'bad', unusable: true,
-    txt: `留一交叉验证 Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}，基本没有预测力。${why}当成「还没做过的组合清单」用，别当预测。`};
+    txt: t18(
+      `留一交叉验证 Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}，基本没有预测力。${why}当成「还没做过的组合清单」用，别当预测。`,
+      `Leave-one-out Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'} indicates negligible predictive power. ${why}Use this as an untested-combination checklist rather than potency predictions.`
+    )};
   if (fw.q2 < 0.5 || ratio < 2.5) return {level: 'weak',
-    txt: '模型勉强能用：方向可以参考，具体数值不要当真。加和模型假设各位置独立，真实 SAR 常有协同效应。'};
-  return {level: 'ok', txt: '在这个系列内部，加和模型拟合得还可以。但它只会在你做过的基团里组合，不会发明新东西。'};
+    txt: t18(
+      '模型勉强能用：方向可以参考，具体数值不要当真。加和模型假设各位置独立，真实 SAR 常有协同效应。',
+      'Marginal fit: directional trends are useful, but do not over-interpret exact values. Additive models assume independence across R-positions.'
+    )};
+  return {level: 'ok', txt: t18(
+    '在这个系列内部，加和模型拟合得还可以。但它只会在你做过的基团里组合，不会发明新东西。',
+    'Reasonable additive fit within this series. Note that it only recombines observed R-groups and does not invent novel substituents.'
+  )};
 }
 
 /* ---- coefficient chart ---- */
@@ -3126,12 +3391,12 @@ function coefChartSvg(fw, W){
   const lim = Math.max(0.3, ...vals.map(Math.abs));
   const plotW = W - left - 60, cx = left + plotW / 2, sx = v => cx + v / lim * (plotW / 2);
   let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="${SVGF}"><rect width="100%" height="100%" fill="#fff"/>`;
-  g += `<text x="${left}" y="14" font-size="11.5" fill="#6b7380">各基团对 ${esc(fw.ax.label)} 的加和贡献（相对每个位置的基准基团）</text>`;
+  g += `<text x="${left}" y="14" font-size="11.5" fill="#6b7380">${t18(`各基团对 ${esc(fw.ax.label)} 的加和贡献（相对每个位置的基准基团）`, `Additive contribution to ${esc(fw.ax.label)} (vs. reference group per site)`)}</text>`;
   let y = padT;
   rows.forEach(r => {
-    if (r.head){ g += `<text x="6" y="${y + 14}" font-size="12.5" font-weight="600" fill="#1d2430">${esc(r.head)} 位</text>`; y += headH; return; }
+    if (r.head){ g += `<text x="6" y="${y + 14}" font-size="12.5" font-weight="600" fill="#1d2430">${t18(`${esc(r.head)} 位`, `Pos ${esc(r.head)}`)}</text>`; y += headH; return; }
     const x0 = Math.min(cx, sx(r.v)), w = Math.abs(sx(r.v) - cx);
-    g += `<text x="${left - 8}" y="${y + 15}" font-size="12" fill="#4a5361" text-anchor="end">${esc(r.name)}${r.isRef ? ' <tspan fill="#9aa2ad">基准</tspan>' : ''} <tspan fill="#9aa2ad">×${r.n}</tspan></text>`;
+    g += `<text x="${left - 8}" y="${y + 15}" font-size="12" fill="#4a5361" text-anchor="end">${esc(r.name)}${r.isRef ? ` <tspan fill="#9aa2ad">${t18('基准', 'ref')}</tspan>` : ''} <tspan fill="#9aa2ad">×${r.n}</tspan></text>`;
     g += `<rect x="${x0}" y="${y + 4}" width="${Math.max(w, 1)}" height="${rowH - 9}" rx="2" fill="${r.v >= 0 ? '#79b894' : '#dd8f84'}"/>`;
     const inside = w > 42;
     const vx = r.v >= 0 ? (inside ? sx(r.v) - 5 : sx(r.v) + 5) : (inside ? sx(r.v) + 5 : sx(r.v) - 5);
@@ -3156,7 +3421,7 @@ function matrixSvg(fw, W){
   const vals = [...obs.values()];
   const lo = Math.min(...vals), hi = Math.max(...vals);
   let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" style="${SVGF}"><rect width="100%" height="100%" fill="#fff"/>`;
-  g += `<text x="8" y="16" font-size="11.5" fill="#6b7380">行 = ${esc(A.label)}，列 = ${esc(B.label)}。有数字 = 已经做过（${esc(fw.ax.label)}），空格 = 没做过。</text>`;
+  g += `<text x="8" y="16" font-size="11.5" fill="#6b7380">${t18(`行 = ${esc(A.label)}，列 = ${esc(B.label)}。有数字 = 已经做过（${esc(fw.ax.label)}），空格 = 没做过。`, `Rows = ${esc(A.label)}, Cols = ${esc(B.label)}. Filled = synthesized (${esc(fw.ax.label)}), blank = untested.`)}</text>`;
   B.groups.forEach((b, j) => {
     const x = left + j * cellW + cellW / 2;
     g += `<text x="${x}" y="${top - 8}" font-size="11" fill="#4a5361" text-anchor="end" transform="rotate(-38 ${x} ${top - 8})">${esc(b.name)}</text>`;
@@ -3188,57 +3453,61 @@ function renderNextBatch(){
   S.nbBatch = shown; S.nbCands = cands;
 
   const totalCombos = fw.levels.reduce((s, p) => s * p.groups.length, 1);
-  let h = `<div class="hint" style="margin:-2px 0 12px"><b>它在做什么：</b>用你已有的数据拟合一个 Free-Wilson 加和模型（每个基团对活性有一个固定贡献），
-    然后在<b>你做过的基团的所有组合</b>里，挑出没做过的，预测活性并选出一批。
-    <b>它做不到：</b>发明新基团、判断合成难度和原料可得性、考虑结合模式 —— 这些数据里没有。</div>`;
+  let h = `<div class="hint" style="margin:-2px 0 12px">${t18(
+    '<b>它在做什么：</b>用你已有的数据拟合一个 Free-Wilson 加和模型（每个基团对活性有一个固定贡献），然后在<b>你做过的基团的所有组合</b>里，挑出没做过的，预测活性并选出一批。<b>它做不到：</b>发明新基团、判断合成难度和原料可得性、考虑结合模式 —— 这些数据里没有。',
+    '<b>What it does:</b> Fits a ridge-regularized Free-Wilson additive model to your data, enumerates <b>untested combinations of observed R-groups</b>, and selects the next batch. <b>Limitations:</b> Does not invent novel R-groups or account for synthetic tractability, building-block availability, or 3D binding mode.'
+  )}</div>`;
   const cards = [
-    {k: '已做', v: fw.n, s: '个化合物进了模型'},
-    {k: '理论组合', v: totalCombos.toLocaleString(), s: fw.levels.map(p => `${p.label}×${p.groups.length}`).join(' · ')},
-    {k: '没做过', v: cands.length.toLocaleString(), s: '个候选'},
-    {k: 'R²', v: fw.r2.toFixed(2), s: `${fw.p} 个参数`},
-    {k: '交叉验证 Q²', v: isFinite(fw.q2) ? fw.q2.toFixed(2) : '—', s: '留一法'},
-    {k: 'RMSE', v: fw.rmse.toFixed(2), s: fw.ax.label + ' 单位'},
+    {k: t18('已做', 'Observed'), v: fw.n, s: t18('个化合物进了模型', 'compounds in model')},
+    {k: t18('理论组合', 'Full Grid'), v: totalCombos.toLocaleString(), s: fw.levels.map(p => `${p.label}×${p.groups.length}`).join(' · ')},
+    {k: t18('没做过', 'Untested'), v: cands.length.toLocaleString(), s: t18('个候选', 'candidates')},
+    {k: 'R²', v: fw.r2.toFixed(2), s: t18(`${fw.p} 个参数`, `${fw.p} params`)},
+    {k: t18('交叉验证 Q²', 'LOO Q²'), v: isFinite(fw.q2) ? fw.q2.toFixed(2) : '—', s: t18('留一法', 'leave-one-out')},
+    {k: 'RMSE', v: fw.rmse.toFixed(2), s: t18(fw.ax.label + ' 单位', fw.ax.label + ' units')},
   ];
   h += `<div class="icards">${cards.map(c => `<div class="icard"><span>${esc(c.k)}</span><b>${esc(String(c.v))}</b><i>${esc(c.s)}</i></div>`).join('')}</div>`;
-  h += `<div class="msg ${v.level === 'ok' ? 'info' : 'warn'}" style="margin-top:10px"><b>${v.level === 'ok' ? '模型可用' : v.level === 'weak' ? '模型偏弱' : '模型不可信'}：</b>${esc(v.txt)}</div>`;
+  h += `<div class="msg ${v.level === 'ok' ? 'info' : 'warn'}" style="margin-top:10px"><b>${v.level === 'ok' ? t18('模型可用', 'Model usable') : v.level === 'weak' ? t18('模型偏弱', 'Model weak') : t18('模型不可信', 'Model unreliable')}${t18('：', ': ')}</b>${esc(v.txt)}</div>`;
 
-  h += `<div class="isec">选批子
+  h += `<div class="isec">${t18('选批子', 'Batch Selection')}
     <span style="font-weight:400;font-size:12.5px;color:var(--muted)">
       　<select id="nbMode" ${v.unusable ? 'disabled' : ''}>
-        <option value="exploit" ${mode === 'exploit' ? 'selected' : ''}>只要最可能最好的</option>
-        <option value="balance" ${mode === 'balance' ? 'selected' : ''}>平衡（推荐）</option>
-        <option value="explore" ${mode === 'explore' ? 'selected' : ''}>只要信息量最大的</option>
+        <option value="exploit" ${mode === 'exploit' ? 'selected' : ''}>${t18('只要最可能最好的', 'Exploit (top predicted)')}</option>
+        <option value="balance" ${mode === 'balance' ? 'selected' : ''}>${t18('平衡（推荐）', 'Balanced (recommended)')}</option>
+        <option value="explore" ${mode === 'explore' ? 'selected' : ''}>${t18('只要信息量最大的', 'Explore (max D-optimal gain)')}</option>
       </select>
-      　批量 <select id="nbK">${[6, 8, 12, 16, 24].map(n => `<option ${S.nb.k === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      　<label><input type="checkbox" id="nbRo5" ${S.nb.ro5 ? 'checked' : ''}> 滤掉超 Ro5 的</label>
+      　${t18('批量', 'Batch')} <select id="nbK">${[6, 8, 12, 16, 24].map(n => `<option ${S.nb.k === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      　<label><input type="checkbox" id="nbRo5" ${S.nb.ro5 ? 'checked' : ''}> ${t18('滤掉超 Ro5 的', 'Filter Ro5 violations')}</label>
     </span></div>
-  <div class="hint" style="margin-top:-2px">「信息量」是 D-最优：优先补上最能把各基团贡献拆干净的组合，哪怕它不一定最活性最好。平衡模式两者都要。${v.unusable ? '<b>模型不可信，这里只按信息量排。</b>' : ''}</div>`;
+  <div class="hint" style="margin-top:-2px">${t18(
+    `「信息量」是 D-最优：优先补上最能把各基团贡献拆干净的组合，哪怕它不一定最活性最好。平衡模式两者都要。${v.unusable ? '<b>模型不可信，这里只按信息量排。</b>' : ''}`,
+    `"Info Gain" uses D-optimal design to prioritize combinations that best deconvolute R-group effects. Balanced mode trades off potency and information gain.${v.unusable ? ' <b>Model is unreliable — ranking by information gain only.</b>' : ''}`
+  )}</div>`;
 
   h += `<div class="cards" style="margin-top:10px">${shown.map(c => `
     <div class="ccard" style="width:250px">
       <div class="chead"><div class="ctag" style="background:#eef3f8">#${c.rank}</div><div class="cid" style="font-size:14px">${esc(fw.labels.map(L => { const g = c.groups[fw.levels.findIndex(p => p.label === L)]; return g ? g.name : ''; }).join(' / '))}</div></div>
-      <div class="csvg">${c.smi ? nbSvg(c.smi) : '<span style="color:var(--muted);font-size:12px">结构拼不出来</span>'}</div>
+      <div class="csvg">${c.smi ? nbSvg(c.smi) : `<span style="color:var(--muted);font-size:12px">${t18('结构拼不出来', 'Assembly failed')}</span>`}</div>
       <div class="rdata">
-        ${v.unusable ? '' : `<span>预测 ${esc(fw.ax.label)}</span><span>${c.pred.toFixed(2)} ± ${c.se.toFixed(2)}</span>
-        ${fw.ax.isPotency ? `<span>约</span><span>${esc(fmtNum(Math.pow(10, 9 - c.pred)))} nM</span>` : ''}
-        ${c.lipe != null ? `<span>预测 LipE</span><span>${c.lipe.toFixed(2)}</span>` : ''}`}
+        ${v.unusable ? '' : `<span>${t18('预测 ', 'Pred ')}${esc(fw.ax.label)}</span><span>${c.pred.toFixed(2)} ± ${c.se.toFixed(2)}</span>
+        ${fw.ax.isPotency ? `<span>${t18('约', 'Est.')}</span><span>${esc(fmtNum(Math.pow(10, 9 - c.pred)))} nM</span>` : ''}
+        ${c.lipe != null ? `<span>${t18('预测 LipE', 'Pred LipE')}</span><span>${c.lipe.toFixed(2)}</span>` : ''}`}
         ${c.desc ? `<span>MW / cLogP</span><span>${c.desc.amw.toFixed(0)} / ${c.desc.CrippenClogP.toFixed(1)}</span>` : ''}
-        <span>信息量</span><span>${c.gain.toFixed(2)}</span>
+        <span>${t18('信息量', 'Info Gain')}</span><span>${c.gain.toFixed(2)}</span>
       </div>
-      ${c.bad.length ? `<div class="cnote" style="min-height:0;color:#c8402f">${esc(c.bad.join('、'))} 超限</div>` : ''}
+      ${c.bad.length ? `<div class="cnote" style="min-height:0;color:#c8402f">${t18(`${esc(c.bad.join('、'))} 超限`, `Exceeds ${esc(c.bad.join(', '))}`)}</div>` : ''}
     </div>`).join('')}</div>`;
-  if (S.nb.ro5 && batch.length > shown.length) h += `<div class="hint">${batch.length - shown.length} 个因为超 Ro5 被滤掉了，取消勾选可以看到。</div>`;
+  if (S.nb.ro5 && batch.length > shown.length) h += `<div class="hint">${t18(`${batch.length - shown.length} 个因为超 Ro5 被滤掉了，取消勾选可以看到。`, `${batch.length - shown.length} candidate(s) hidden by Ro5 filter — uncheck to show all.`)}</div>`;
 
   // coverage matrix
   const ms = matrixSvg(fw, 760);
-  if (ms) h += `<div class="isec">矩阵空位</div><div class="ichart">${ms}</div>`;
+  if (ms) h += `<div class="isec">${t18('矩阵空位', 'R-Group Coverage Matrix')}</div><div class="ichart">${ms}</div>`;
   // coefficients
-  h += `<div class="isec">基团贡献（模型拟合值）</div><div class="ichart">${coefChartSvg(fw, 720)}</div>`;
+  h += `<div class="isec">${t18('基团贡献（模型拟合值）', 'R-Group Contributions (Free-Wilson Fit)')}</div><div class="ichart">${coefChartSvg(fw, 720)}</div>`;
 
   // full candidate table
   const top = enrich(fw, cands.slice().sort((a, b) => (fw.ax.raw && fw.ax.dir === 'low' ? a.pred - b.pred : b.pred - a.pred)).slice(0, 40));
-  h += `<div class="isec">${v.unusable ? '候选组合（预测值仅供排序，勿当真）' : '全部候选里预测最好的 40 个'}</div><div class="tablewrap" style="max-height:420px"><table class="sar itab"><thead><tr>
-    ${fw.labels.map(L => `<th>${esc(L)}</th>`).join('')}<th>预测 ${esc(fw.ax.label)}</th><th>±</th><th>MW</th><th>cLogP</th><th style="text-align:left">SMILES</th></tr></thead><tbody>`;
+  h += `<div class="isec">${v.unusable ? t18('候选组合（预测值仅供排序，勿当真）', 'Untested Combinations (Predictions for Rough Sorting Only)') : t18('全部候选里预测最好的 40 个', 'Top 40 Predicted Untested Candidates')}</div><div class="tablewrap" style="max-height:420px"><table class="sar itab"><thead><tr>
+    ${fw.labels.map(L => `<th>${esc(L)}</th>`).join('')}<th>${t18('预测 ', 'Pred ')}${esc(fw.ax.label)}</th><th>±</th><th>MW</th><th>cLogP</th><th style="text-align:left">SMILES</th></tr></thead><tbody>`;
   top.forEach(c => {
     h += `<tr>${fw.labels.map(L => { const i = fw.levels.findIndex(p => p.label === L); return `<td>${esc(c.groups[i] ? c.groups[i].name : '')}</td>`; }).join('')}
       <td class="num"><b>${c.pred.toFixed(2)}</b></td><td class="num" style="color:var(--muted)">${c.se.toFixed(2)}</td>
@@ -3261,7 +3530,7 @@ function renderNextBatch(){
 function nbCsv(){
   const fw = S.nbFw, cands = enrich(fw, S.nbCands.slice().sort((a, b) => (fw.ax.raw && fw.ax.dir === 'low' ? a.pred - b.pred : b.pred - a.pred)).slice(0, 500));
   const q = s => { s = String(s ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const head = [...fw.labels, 'SMILES', `预测 ${fw.ax.label}`, 'SE', ...(fw.ax.isPotency ? ['预测 nM'] : []), 'MW', 'cLogP', 'TPSA', 'Ro5 超限', '在推荐批次中'];
+  const head = [...fw.labels, 'SMILES', t18(`预测 ${fw.ax.label}`, `Pred ${fw.ax.label}`), 'SE', ...(fw.ax.isPotency ? [t18('预测 nM', 'Pred nM')] : []), 'MW', 'cLogP', 'TPSA', t18('Ro5 超限', 'Ro5 Flags'), t18('在推荐批次中', 'In Batch')];
   const inBatch = new Set((S.nbBatch || []).map(c => c.sig));
   const lines = [head.map(q).join(',')];
   cands.forEach(c => lines.push([
@@ -3271,16 +3540,19 @@ function nbCsv(){
     c.desc ? c.desc.amw.toFixed(1) : '', c.desc ? c.desc.CrippenClogP.toFixed(2) : '', c.desc ? c.desc.tpsa.toFixed(0) : '',
     c.bad.join(' '), inBatch.has(c.sig) ? 'Y' : ''
   ].map(q).join(',')));
-  lines.push('', q(`# Free-Wilson 加和模型，n=${fw.n}，参数 ${fw.p}，R²=${fw.r2.toFixed(2)}，LOO Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}，RMSE=${fw.rmse.toFixed(2)}`));
-  lines.push(q('# 只在已有基团的组合里枚举，未考虑合成难度与原料可得性'));
+  lines.push('', q(t18(
+    `# Free-Wilson 加和模型，n=${fw.n}，参数 ${fw.p}，R²=${fw.r2.toFixed(2)}，LOO Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}，RMSE=${fw.rmse.toFixed(2)}`,
+    `# Free-Wilson additive model: n=${fw.n}, params=${fw.p}, R2=${fw.r2.toFixed(2)}, LOO Q2=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}, RMSE=${fw.rmse.toFixed(2)}`
+  )));
+  lines.push(q(t18('# 只在已有基团的组合里枚举，未考虑合成难度与原料可得性', '# Enumerated from observed R-groups only; synthetic tractability not considered')));
   return lines.join('\n');
 }
-async function exportNbCsv(){ await saveFile(fname('csv'), new Blob(['﻿' + nbCsv()], {type: 'text/csv'})); }
+async function exportNbCsv(){ await saveFile(fname('csv'), new Blob(['\ufeff' + nbCsv()], {type: 'text/csv'})); }
 async function exportNbPng(){
   const fw = S.nbFw, batch = S.nbBatch || [];
-  if (!batch.length) return toast('没有候选可导出');
+  if (!batch.length) return toast(t18('没有候选可导出', 'No candidates to export'));
   const W = 860, pad = 28, sc = 2, cw = 250, gap = 16, per = 3;
-  const title = $('title').value.trim() || '下一批建议';
+  const title = $('title').value.trim() || defaultTitleFor('nextbatch');
   const rows = Math.ceil(batch.length / per), cardH = 300;
   const noteH = 88;
   const H = pad + 44 + noteH + rows * (cardH + gap) + (S.sourceNote ? 26 : 0) + pad;
@@ -3290,9 +3562,11 @@ async function exportNbPng(){
   let y = pad + 44;
   ctx.fillStyle = '#fff'; rrect(ctx, pad, y, W - 2 * pad, noteH - 12, 10); ctx.fill(); ctx.strokeStyle = '#e3e6eb'; ctx.stroke();
   ctx.fillStyle = '#4a5361'; ctx.font = `12.5px ${CFONT}`;
-  const note = `Free-Wilson 加和模型：n=${fw.n}，参数 ${fw.p}，R²=${fw.r2.toFixed(2)}，留一 Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}，RMSE=${fw.rmse.toFixed(2)}。`
-    + `选批方式：${{exploit: '只要最可能最好的', balance: '平衡', explore: '只要信息量最大的'}[S.nb.mode]}。`
-    + `仅在已做过的基团组合里枚举，未考虑合成难度与原料可得性；预测值请当排序参考。`;
+  const modeLabel = {exploit: t18('只要最可能最好的', 'Exploit'), balance: t18('平衡', 'Balanced'), explore: t18('只要信息量最大的', 'Explore')}[S.nb.mode];
+  const note = t18(
+    `Free-Wilson 加和模型：n=${fw.n}，参数 ${fw.p}，R²=${fw.r2.toFixed(2)}，留一 Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}，RMSE=${fw.rmse.toFixed(2)}。选批方式：${modeLabel}。仅在已做过的基团组合里枚举，未考虑合成难度与原料可得性；预测值请当排序参考。`,
+    `Free-Wilson additive model: n=${fw.n}, p=${fw.p}, R²=${fw.r2.toFixed(2)}, LOO Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'}, RMSE=${fw.rmse.toFixed(2)}. Strategy: ${modeLabel}. Enumerated from observed R-groups only; treat predictions as rough ranking.`
+  );
   wrapLines(ctx, note, W - 2 * pad - 24).slice(0, 3).forEach((l, i) => ctx.fillText(l, pad + 12, y + 16 + i * 19));
   y += noteH;
   for (let i = 0; i < batch.length; i++){
@@ -3303,11 +3577,11 @@ async function exportNbPng(){
     ctx.fillText(fw.labels.map(L => { const k = fw.levels.findIndex(p => p.label === L); return c.groups[k] ? c.groups[k].name : ''; }).join(' / '), x + 44, yy + 18, cw - 56);
     if (c.smi){ const img = await svgToImage(nbSvg(c.smi)); ctx.drawImage(img, x + (cw - 210) / 2, yy + 32, 210, 150); }
     let ry = yy + 196;
-    const rowsTxt = [[`预测 ${fw.ax.label}`, `${c.pred.toFixed(2)} ± ${c.se.toFixed(2)}`]];
-    if (fw.ax.isPotency) rowsTxt.push(['约', fmtNum(Math.pow(10, 9 - c.pred)) + ' nM']);
-    if (c.lipe != null) rowsTxt.push(['预测 LipE', c.lipe.toFixed(2)]);
+    const rowsTxt = [[t18(`预测 ${fw.ax.label}`, `Pred ${fw.ax.label}`), `${c.pred.toFixed(2)} ± ${c.se.toFixed(2)}`]];
+    if (fw.ax.isPotency) rowsTxt.push([t18('约', 'Est.'), fmtNum(Math.pow(10, 9 - c.pred)) + ' nM']);
+    if (c.lipe != null) rowsTxt.push([t18('预测 LipE', 'Pred LipE'), c.lipe.toFixed(2)]);
     if (c.desc) rowsTxt.push(['MW / cLogP', `${c.desc.amw.toFixed(0)} / ${c.desc.CrippenClogP.toFixed(1)}`]);
-    rowsTxt.push(['信息量', c.gain.toFixed(2)]);
+    rowsTxt.push([t18('信息量', 'Info Gain'), c.gain.toFixed(2)]);
     rowsTxt.forEach(([a, b]) => {
       ctx.textAlign = 'left'; ctx.fillStyle = '#6b7380'; ctx.font = `12px ${CFONT}`; ctx.fillText(a, x + 12, ry);
       ctx.textAlign = 'right'; ctx.fillStyle = '#1d2430'; ctx.font = `600 12px ${CFONT}`; ctx.fillText(b, x + cw - 12, ry);
@@ -3320,16 +3594,18 @@ async function exportNbPng(){
 }
 async function exportNbPptx(){
   const fw = S.nbFw, batch = S.nbBatch || [];
-  if (!batch.length) return toast('没有候选可导出');
+  if (!batch.length) return toast(t18('没有候选可导出', 'No candidates to export'));
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';
-  const SW = 13.33, SH = 7.5, Mg = 0.45, title = $('title').value.trim() || '下一批建议';
+  const SW = 13.33, SH = 7.5, Mg = 0.45, title = $('title').value.trim() || defaultTitleFor('nextbatch');
   const per = 4, cardW = 2.85, cardH = 2.75, gapX = 0.26, gapY = 0.3;
   for (let pg = 0; pg * 8 < batch.length; pg++){
     const slice = batch.slice(pg * 8, pg * 8 + 8);
     const s = pptx.addSlide();
     s.addText(title + (batch.length > 8 ? `  (${pg + 1}/${Math.ceil(batch.length / 8)})` : ''), {x: Mg, y: 0.22, w: SW - 2 * Mg, h: 0.5, fontSize: 22, bold: true, color: '1D2430', fontFace: 'Arial'});
-    s.addText(`Free-Wilson 加和模型 · n=${fw.n} · R²=${fw.r2.toFixed(2)} · 留一 Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'} · RMSE=${fw.rmse.toFixed(2)} · 只在已做过的基团里组合，未考虑合成难度`,
-      {x: Mg, y: 0.72, w: SW - 2 * Mg, h: 0.3, fontSize: 10, color: '6B7380', fontFace: 'Arial'});
+    s.addText(t18(
+      `Free-Wilson 加和模型 · n=${fw.n} · R²=${fw.r2.toFixed(2)} · 留一 Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'} · RMSE=${fw.rmse.toFixed(2)} · 只在已做过的基团里组合，未考虑合成难度`,
+      `Free-Wilson additive model · n=${fw.n} · R²=${fw.r2.toFixed(2)} · LOO Q²=${isFinite(fw.q2) ? fw.q2.toFixed(2) : 'NA'} · RMSE=${fw.rmse.toFixed(2)} · Observed R-groups only`
+    ), {x: Mg, y: 0.72, w: SW - 2 * Mg, h: 0.3, fontSize: 10, color: '6B7380', fontFace: 'Arial'});
     for (let i = 0; i < slice.length; i++){
       const c = slice[i], x = Mg + (i % per) * (cardW + gapX), y = 1.12 + Math.floor(i / per) * (cardH + gapY);
       s.addShape(pptx.ShapeType.roundRect, {x, y, w: cardW, h: cardH, fill: {color: 'FFFFFF'}, line: {color: 'D9DEE6', width: 1}, rectRadius: 0.08});
@@ -3337,8 +3613,8 @@ async function exportNbPptx(){
                  {text: fw.labels.map(L => { const k = fw.levels.findIndex(p => p.label === L); return c.groups[k] ? c.groups[k].name : ''; }).join(' / '), options: {color: '1D2430', bold: true, fontSize: 12}}],
         {x: x + 0.08, y: y + 0.06, w: cardW - 0.16, h: 0.28, margin: 1, valign: 'middle', fontFace: 'Arial'});
       if (c.smi) s.addImage({data: await svgToPng(nbSvg(c.smi), 210, 150, 3), x: x + (cardW - 1.9) / 2, y: y + 0.36, w: 1.9, h: 1.9 * 150 / 210});
-      const rows = [[`预测 ${fw.ax.label}`, `${c.pred.toFixed(2)} ± ${c.se.toFixed(2)}`]];
-      if (fw.ax.isPotency) rows.push(['约', fmtNum(Math.pow(10, 9 - c.pred)) + ' nM']);
+      const rows = [[t18(`预测 ${fw.ax.label}`, `Pred ${fw.ax.label}`), `${c.pred.toFixed(2)} ± ${c.se.toFixed(2)}`]];
+      if (fw.ax.isPotency) rows.push([t18('约', 'Est.'), fmtNum(Math.pow(10, 9 - c.pred)) + ' nM']);
       if (c.desc) rows.push(['MW / cLogP', `${c.desc.amw.toFixed(0)} / ${c.desc.CrippenClogP.toFixed(1)}`]);
       s.addTable(rows.map(r => [{text: r[0], options: {color: '6B7380', align: 'left'}}, {text: r[1], options: {bold: true, align: 'right'}}]),
         {x: x + 0.1, y: y + 1.78, w: cardW - 0.2, colW: [(cardW - 0.2) * 0.58, (cardW - 0.2) * 0.42], rowH: 0.21, fontSize: 9, fontFace: 'Arial', border: {type: 'none'}, margin: 0.02});
