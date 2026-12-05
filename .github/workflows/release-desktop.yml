@@ -1,0 +1,138 @@
+name: Build & Release Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional release tag (e.g. v0.1.0); leave blank to build artifacts only'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS
+            os: macos-latest
+            cmd: dist:mac
+          - label: Windows
+            os: windows-latest
+            cmd: dist:win
+          - label: Linux
+            os: ubuntu-latest
+            cmd: dist:linux
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync version from tag
+        shell: bash
+        working-directory: desktop
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${{ inputs.tag }}" ]]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            VER="${TAG#v}"
+            npm version "$VER" --no-git-tag-version --allow-same-version
+          fi
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build desktop installers
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npm run ${{ matrix.cmd }}
+
+      - name: Collect installers
+        shell: bash
+        run: |
+          mkdir -p release-files
+          shopt -s nullglob
+          for f in desktop/dist/*.dmg desktop/dist/*.exe desktop/dist/*.AppImage; do
+            cp "$f" release-files/
+          done
+          ls -lh release-files/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: chemva-${{ matrix.label }}
+          path: release-files/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh all-artifacts/
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          cat > release_notes.md <<'EOF'
+          ## Chemva Desktop App — 100% Local & Offline
+
+          Run Chemva directly on your computer with zero cloud upload — ideal for confidential SAR tables and internal medicinal chemistry data.
+
+          ### Downloads
+          - **macOS (Apple Silicon M1/M2/M3/M4):** `*-mac-arm64.dmg`
+          - **macOS (Intel):** `*-mac-x64.dmg`
+          - **Windows Installer:** `*-win-setup-x64.exe`
+          - **Windows Portable (no install needed):** `*-win-portable-x64.exe`
+          - **Linux:** `*-linux-x64.AppImage`
+
+          ### First-Launch Note (Unsigned Open-Source Build)
+          - **macOS:** If Gatekeeper blocks opening an unsigned app, either right-click `Chemva.app` → **Open**, or run `xattr -cr /Applications/Chemva.app` in Terminal.
+          - **Windows:** If SmartScreen prompts, click **More info** → **Run anyway**.
+          - **Linux:** `chmod +x Chemva-*.AppImage && ./Chemva-*.AppImage`
+
+          ### Highlights
+          - Full EN / 中文 bilingual interface (`EN | 中文` toggle in header)
+          - 100% local RDKit.js WebAssembly + PptxGenJS (native editable `.pptx` export with OS Save dialog)
+          - All 7 views included: SAR Table, Lead Evolution Route, Scatter Plot, Compound Cards, Series Comparison, Auto-Insights, and Next-Batch Free-Wilson Designer
+          - Pre-bundled ChEMBL target index (`t/*.json`) for instant offline lookup
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-artifacts/* --clobber
+          else
+            gh release create "$TAG" all-artifacts/* \
+              --title "Chemva $TAG (Desktop App)" \
+              --notes-file release_notes.md
+          fi

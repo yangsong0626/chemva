@@ -1,0 +1,90 @@
+{
+  "name": "chemva-desktop",
+  "productName": "Chemva",
+  "version": "0.1.0",
+  "description": "Canva for medicinal chemists — offline desktop app for SAR tables, lead evolution routes, plots, and editable PowerPoint slides (RDKit WASM).",
+  "author": "Song Yang, Ph.D.",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "stage": "node stage-web.mjs",
+    "start": "npm run stage && electron .",
+    "dist:mac": "npm run stage && electron-builder --mac --publish never",
+    "dist:win": "npm run stage && electron-builder --win --publish never",
+    "dist:linux": "npm run stage && electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.yangsong0626.chemva",
+    "productName": "Chemva",
+    "copyright": "Copyright © 2026 Song Yang",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "app-web/**/*"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "app-web/vendor/RDKit_minimal.wasm"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "icon": "build/icon.icns",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        }
+      ],
+      "artifactName": "Chemva-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Chemva ${version}",
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Chemva-${version}-win-setup-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Chemva-${version}-win-portable-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Science",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Chemva-${version}-linux-${arch}.${ext}"
+    }
+  }
+}

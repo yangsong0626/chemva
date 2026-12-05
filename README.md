@@ -3,11 +3,12 @@
 **Canva for medicinal chemists.** Paste SMILES and assay data from Excel — or pull an entire SAR series directly from ChEMBL — to generate R-group SAR tables, lead evolution routes, activity–property scatter plots, compound cards, automated SAR insights, Free-Wilson next-batch suggestions, and ADME comparisons. Export straight to **editable native PowerPoint (`.pptx`)** or high-DPI PNG.
 
 [![Live App](https://img.shields.io/badge/Live_App-Open_Chemva-2563a8?style=flat-square)](https://yangsong0626.github.io/chemva/)
+[![Desktop App](https://img.shields.io/badge/Desktop_App-macOS_%7C_Windows_%7C_Linux-0f766e?style=flat-square)](https://github.com/yangsong0626/chemva/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![Privacy: 100% Local](https://img.shields.io/badge/Compute-100%25_Local_RDKit_WASM-16a34a?style=flat-square)](#why-chemva)
 [![Language: 中文](https://img.shields.io/badge/Docs-中文说明-orange?style=flat-square)](README.zh-CN.md)
 
-**[▶ Try Chemva Live](https://yangsong0626.github.io/chemva/)** · **[Target Index](https://yangsong0626.github.io/chemva/targets.html)** · **[中文说明](README.zh-CN.md)**
+**[▶ Try Chemva Live](https://yangsong0626.github.io/chemva/)** · **[⬇ Download Desktop App](https://github.com/yangsong0626/chemva/releases/latest)** · **[Target Index](https://yangsong0626.github.io/chemva/targets.html)** · **[中文说明](README.zh-CN.md)**
 
 > 🔒 **Zero data upload.** All structure rendering, MCS / R-group decomposition, descriptor calculations, and `.pptx` generation run 100% locally in your browser via RDKit.js (WebAssembly) and PptxGenJS. Your pasted structures and assay data never leave your machine.
 
@@ -73,7 +74,19 @@ Open **[https://yangsong0626.github.io/chemva/](https://yangsong0626.github.io/c
 - Supports censored/qualified values such as `>10000`, `<0.5`, `~12`.
 - Auto-recognizes ADME headers by keywords: `HLM` / `RLM` / `MLM` / `CLint`, `Sol` / `KSOL`, `MDCK` / `Caco` / `Papp`, `ER` / `efflux`, `PPB` / `fu` / `unbound`, `LogD`, `hERG`.
 
-### Run Locally
+### Download Offline Desktop App (macOS / Windows / Linux)
+
+For air-gapped or corporate environments where you prefer a standalone local app with **zero internet access required**:
+
+1. **Standalone Desktop Installers (Electron)** — Download from **[GitHub Releases](https://github.com/yangsong0626/chemva/releases/latest)**:
+   - **macOS (Apple Silicon / Intel):** `Chemva-*-mac-arm64.dmg` / `Chemva-*-mac-x64.dmg`
+   - **Windows:** `Chemva-*-win-setup-x64.exe` (installer) or `Chemva-*-win-portable-x64.exe` (portable, no admin needed)
+   - **Linux:** `Chemva-*-linux-x64.AppImage`
+   > *Unsigned open-source build:* on macOS, right-click `Chemva.app` → **Open** (or run `xattr -cr /Applications/Chemva.app`); on Windows, click **More info → Run anyway**.
+
+2. **1-Click Browser Install (PWA, ~8 MB)** — Open **[Chemva Live](https://yangsong0626.github.io/chemva/)** in Chrome or Edge and click **Install App** in the top bar (or browser address bar). Once cached, it launches in a standalone desktop window and works completely offline.
+
+### Run Locally / Build Desktop from Source
 
 Chemva is pure static HTML/JS with no build step. Because browsers require HTTP to load WebAssembly (`RDKit_minimal.wasm`), serve the folder with any local static server:
 
@@ -82,6 +95,15 @@ git clone https://github.com/yangsong0626/chemva.git
 cd chemva
 python3 -m http.server 8000
 # Open http://localhost:8000 in your browser
+```
+
+To run or package the Electron desktop app locally:
+
+```bash
+cd desktop
+npm install
+npm start          # Launch Chemva Desktop locally
+npm run dist:mac   # Or dist:win / dist:linux
 ```
 
 ---

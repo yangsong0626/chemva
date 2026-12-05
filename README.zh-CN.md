@@ -4,7 +4,7 @@
 
 化学家的出图工具。从 Excel 粘贴 SMILES 和数据，一键生成 SAR 表、先导化合物演变路线、散点图、化合物卡片和系列对比图，直接导出可编辑的 PowerPoint。
 
-**在线使用：** https://yangsong0626.github.io/chemva/
+**在线使用：** https://yangsong0626.github.io/chemva/ ｜ **桌面版下载：** [GitHub Releases（macOS / Windows / Linux）](https://github.com/yangsong0626/chemva/releases/latest)
 
 > 🔒 所有计算都在浏览器本地完成（RDKit.js / WebAssembly），结构和数据不会上传到任何服务器。
 
@@ -57,7 +57,18 @@
 
 ADME 列按表头关键词识别：HLM / RLM / MLM / CLint、Sol / KSOL、MDCK / Caco / Papp、ER / efflux、PPB / fu / unbound、LogD、hERG。
 
-## 本地运行
+## 桌面版与离线使用
+
+如果你希望在公司电脑或完全断网环境下本地双击使用，有两种方式：
+
+1. **独立桌面安装包（推荐，支持完全离线）**：前往 **[GitHub Releases](https://github.com/yangsong0626/chemva/releases/latest)** 下载对应系统安装包：
+   - **macOS**：`Chemva-*-mac-arm64.dmg`（M 系列芯片）或 `Chemva-*-mac-x64.dmg`（Intel）
+   - **Windows**：`Chemva-*-win-setup-x64.exe`（安装包）或 `Chemva-*-win-portable-x64.exe`（绿色便携版，免安装）
+   - **Linux**：`Chemva-*-linux-x64.AppImage`
+   > 首次打开提示（未签名开源构建）：macOS 右键 `Chemva.app` →「打开」，或在终端运行 `xattr -cr /Applications/Chemva.app`；Windows 点击「更多信息 → 仍要运行」。
+2. **浏览器一键安装 PWA（仅约 8 MB）**：用 Chrome / Edge 打开线上版，点右上角「安装桌面版」即可装成独立窗口应用，缓存后断网也能用。
+
+## 本地运行 / 自行打包桌面版
 
 纯静态页面，没有构建步骤。因为要加载 WebAssembly，需要用一个本地 HTTP 服务器打开（直接双击 index.html 不行）：
 
@@ -66,6 +77,15 @@ git clone https://github.com/yangsong0626/chemva.git
 cd chemva
 python3 -m http.server 8000
 # 浏览器打开 http://localhost:8000
+```
+
+本地启动或打包 Electron 桌面版：
+
+```bash
+cd desktop
+npm install
+npm start          # 本地启动桌面版
+npm run dist:mac   # 或 dist:win / dist:linux
 ```
 
 ## 靶点页（SEO）

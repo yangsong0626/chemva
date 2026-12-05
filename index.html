@@ -6,6 +6,10 @@
 <title>Chemva · 化学家的 SAR 出图工具</title>
 <meta name="description" content="粘贴 SMILES 和活性数据，一键生成 SAR 表、先导化合物演变路线、活性–性质散点图、化合物卡片和系列对比，导出可编辑的 PowerPoint。也能直接从 ChEMBL 按靶点载入公开数据。全部在浏览器本地计算，结构不上传。">
 <link rel="canonical" href="https://yangsong0626.github.io/chemva/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2563a8">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Chemva · 化学家的 SAR 出图工具">
 <meta property="og:description" content="粘贴 SMILES 和活性数据，一键出 SAR 表、演变路线、散点图和系列对比，直接进 PPT。浏览器本地计算，结构不上传。">
@@ -157,6 +161,7 @@ footer{padding:4px 22px 24px;color:var(--muted);font-size:12px}
   <div class="logo">Chem<span>va</span></div>
   <div class="tag" id="hdrTag">粘贴 SMILES + 数据，一键出 SAR 表、演变路线、对比图，直接进 PPT</div>
   <div class="badge" id="hdrBadge">🔒 全部在浏览器本地计算，结构不上传</div>
+  <button id="btnInstallPwa" class="mini" hidden style="border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;color:var(--accent);border-color:#c9d8ec;background:var(--accent-soft)">Install App</button>
   <div class="lang-seg" id="langSeg" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="zh">中文</button></div>
 </header>
 
@@ -299,7 +304,11 @@ function applyStaticLang(){
   document.title = t18('Chemva · 化学家的 SAR 出图工具', 'Chemva · Canva for Medicinal Chemists');
   $('langSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
   $('hdrTag').textContent = t18('粘贴 SMILES + 数据，一键出 SAR 表、演变路线、对比图，直接进 PPT', 'Paste SMILES + data → instant SAR tables, lead routes, plots & editable PowerPoint');
-  $('hdrBadge').textContent = t18('🔒 全部在浏览器本地计算，结构不上传', '🔒 100% local in-browser (RDKit WASM) · No upload');
+  const isDesktop = /ChemvaDesktop/i.test(navigator.userAgent || '');
+  $('hdrBadge').textContent = isDesktop
+    ? t18('🔒 桌面版 · 100% 本地离线运行', '🔒 Desktop App · 100% Local & Offline')
+    : t18('🔒 全部在浏览器本地计算，结构不上传', '🔒 100% local in-browser (RDKit WASM) · No upload');
+  if ($('btnInstallPwa')) $('btnInstallPwa').textContent = t18('安装桌面版', 'Install App');
   $('chH2').innerHTML = `<b>★</b>${t18('从 ChEMBL 载入', 'Load from ChEMBL')}`;
   $('chQ').placeholder = t18('靶点：JAK1、BTK、KRAS…', 'Target: JAK1, BTK, KRAS…');
   $('chGo').textContent = t18('搜索', 'Search');
@@ -393,6 +402,23 @@ function setLang(next){
   if (typeof CH !== 'undefined' && CH.docs && CH.docs.length && CH.target && $('chDocs')) chRenderDocs(false, null, CH.pre);
 }
 $('langSeg').querySelectorAll('button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+// Register offline PWA service worker on web (skip inside Electron desktop app)
+if ('serviceWorker' in navigator && !/ChemvaDesktop/i.test(navigator.userAgent || '') && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+let deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  if ($('btnInstallPwa')) $('btnInstallPwa').hidden = false;
+});
+if ($('btnInstallPwa')) $('btnInstallPwa').onclick = async () => {
+  if (!deferredPwaPrompt) return;
+  deferredPwaPrompt.prompt();
+  try { await deferredPwaPrompt.userChoice; } catch(e){}
+  deferredPwaPrompt = null;
+  $('btnInstallPwa').hidden = true;
+};
 
 /* ---------------- example data (public ChEMBL data) ---------------- */
 const EXAMPLE = `ID	SMILES	JAK1 Ki (nM)	JAK2 Ki (nM)	JAK2/JAK1 selectivity (fold)
