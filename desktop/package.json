@@ -9,7 +9,7 @@
   "scripts": {
     "stage": "node stage-web.mjs",
     "start": "npm run stage && electron .",
-    "dist:mac": "npm run stage && electron-builder --mac --publish never",
+    "dist:mac": "npm run stage && electron-builder --mac --arm64 --publish never && electron-builder --mac --x64 --publish never",
     "dist:win": "npm run stage && electron-builder --win --publish never",
     "dist:linux": "npm run stage && electron-builder --linux --publish never"
   },
@@ -39,15 +39,12 @@
       "icon": "build/icon.icns",
       "identity": null,
       "target": [
-        {
-          "target": "dmg",
-          "arch": ["arm64", "x64"]
-        }
+        "dmg"
       ],
       "artifactName": "Chemva-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
-      "title": "Chemva ${version}",
+      "title": "Chemva ${version} (${arch})",
       "window": {
         "width": 540,
         "height": 380
