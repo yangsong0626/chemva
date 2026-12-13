@@ -184,7 +184,7 @@ footer{padding:4px 22px 24px;color:var(--muted);font-size:12px}
         <button id="btnExample2">示例 2：ADME</button>
         <label class="file btn"><span id="fileLbl">打开 CSV</span><input type="file" id="fileIn" accept=".csv,.tsv,.txt,.smi"></label>
       </div>
-      <div class="hint" id="pasteHint">支持 Tab / 逗号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 &gt; &lt; ~ 等符号。</div>
+      <div class="hint" id="pasteHint">支持 Tab、逗号或分号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 &gt; &lt; ~ 等符号。</div>
       <div id="parseMsg"></div>
     </div>
 
@@ -326,8 +326,8 @@ function applyStaticLang(){
   $('btnExample2').textContent = t18('示例 2：ADME', 'Example 2: ADME');
   $('fileLbl').textContent = t18('打开 CSV', 'Open CSV');
   $('pasteHint').textContent = t18(
-    '支持 Tab / 逗号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 > < ~ 等符号。',
-    'Tab or comma separated with a header row. SMILES, ID, and numeric columns are auto-detected; qualifiers like >, <, ~ are supported.'
+    '支持 Tab、逗号或分号分隔，第一行为表头。会自动识别 SMILES 列、ID 列和数值列；数值可带 > < ~ 等符号。',
+    'Tab, comma or semicolon separated with a header row. SMILES, ID, and numeric columns are auto-detected; qualifiers like >, <, ~ are supported.'
   );
   $('colsH2').innerHTML = `<b>2</b>${t18('列设置', 'Column Settings')}`;
   $('colsHint').textContent = t18(
@@ -471,7 +471,7 @@ const S = {
 };
 const PROPS = [
   {k:'MW', label:'MW', get:d=>d.amw, fmt:v=>v.toFixed(1)},
-  {k:'cLogP', label:'cLogP', get:d=>d.CrippenClogP, fmt:v=>v.toFixed(2)},
+  {k:'cLogP', label:'cLogP', get:d=>d.CrippenClogP, fmt:v=>fix2(v)},
   {k:'TPSA', label:'TPSA', get:d=>d.tpsa, fmt:v=>v.toFixed(0)},
   {k:'HBD', label:'HBD', get:d=>d.NumHBD, fmt:v=>String(v)},
   {k:'HBA', label:'HBA', get:d=>d.NumHBA, fmt:v=>String(v)},
@@ -500,6 +500,7 @@ function buildPropChips(){
 }
 
 /* ---------------- parsing ---------------- */
+function fix2(v){ const t = v.toFixed(2); return t === '-0.00' ? '0.00' : t; }
 function splitLine(line, delim){
   if (delim === '\t') return line.split('\t').map(s => s.trim());
   const out = []; let cur = '', q = false;
@@ -514,7 +515,9 @@ function splitLine(line, delim){
 }
 function parseNum(s){
   if (s == null) return null;
-  const t = String(s).trim().replace(/,/g,'');
+  let t = String(s).trim();
+  // European CSV (semicolon-delimited): comma is the decimal mark, dot the thousands separator
+  t = S.decComma && t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
   const m = t.match(/^([<>≤≥~=]{0,2})\s*(-?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*(%|nM|µM|uM)?$/);
   if (!m) return null;
   return {q: m[1] || '', v: parseFloat(m[2])};
@@ -528,7 +531,13 @@ function looksSmiles(s){
 function parseInput(text){
   const lines = text.replace(/\r/g,'').split('\n').filter(l => l.trim());
   if (!lines.length) return 'empty';
-  const delim = lines.some(l => l.includes('\t')) ? '\t' : (lines.some(l => l.includes(',')) ? ',' : (lines[0].includes(';') ? ';' : ' '));
+  const cnt = (l, c) => l.split(c).length - 1;
+  // Semicolon wins over comma when the header has more of them: that is how Excel saves CSV in locales
+  // that write decimals as 1,5 (a comma-first check would split "1,5" into two cells).
+  const delim = lines.some(l => l.includes('\t')) ? '\t'
+    : cnt(lines[0], ';') > cnt(lines[0], ',') ? ';'
+    : lines.some(l => l.includes(',')) ? ',' : ' ';
+  S.decComma = delim === ';';
   let rows = lines.map(l => delim === ' ' ? l.trim().split(/\s+/) : splitLine(l, delim));
   const ncol = Math.max(...rows.map(r => r.length));
   rows = rows.map(r => { while (r.length < ncol) r.push(''); return r; });
@@ -985,7 +994,7 @@ function rerender(){
     html += `<div class="corebox" style="margin-top:${R.notes.length?10:0}px"><div class="coresvg">${R.coreSvg}</div><div class="meta">
       <div><b style="color:var(--ink)">${t18('母核', 'Core')}</b> · ${esc(R.coreInfo || '')}</div>
       ${R.constNotes.map(n => `<div>${esc(n)}</div>`).join('')}
-      <div style="margin-top:6px">${t18(`${T.rows.length} 个化合物 · ${R.ms} ms`, `${T.rows.length} compounds · ${R.ms} ms`)}</div>
+      <div style="margin-top:6px">${t18(`${T.rows.length} 个化合物 · ${R.ms} ms`, `${T.rows.length} compound${T.rows.length === 1 ? '' : 's'} · ${R.ms} ms`)}</div>
       <div style="margin-top:6px">${t18('点表头可排序。觉得母核不对，可以在左边“母核”里改成自己指定。', 'Click any column header to sort. To override the scaffold, choose "Custom" under Core on the left.')}</div>
     </div></div>`;
   }
@@ -1772,7 +1781,7 @@ rerender = function(){ if (S.result && S.view === 'cards') return renderCards();
 
 const LIMITS = [
   {k: 'MW', label: 'MW', get: d => d.amw, lim: 500, fmt: v => v.toFixed(1)},
-  {k: 'cLogP', label: 'cLogP', get: d => d.CrippenClogP, lim: 5, fmt: v => v.toFixed(2)},
+  {k: 'cLogP', label: 'cLogP', get: d => d.CrippenClogP, lim: 5, fmt: v => fix2(v)},
   {k: 'TPSA', label: 'TPSA', get: d => d.tpsa, lim: 140, fmt: v => v.toFixed(0)},
   {k: 'HBD', label: 'HBD', get: d => d.NumHBD, lim: 5, fmt: v => String(v)},
   {k: 'HBA', label: 'HBA', get: d => d.NumHBA, lim: 10, fmt: v => String(v)},
